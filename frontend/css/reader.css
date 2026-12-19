@@ -1,0 +1,1046 @@
+/* ==========================================================================
+   Aether Reader — Editorial Typography, Paged/Spread/Vertical & PDF/Comic
+   ========================================================================== */
+
+.reader-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-canvas);
+  overflow: hidden;
+  display: flex;
+}
+
+.reader-workspace {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reader-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 74px 28px 110px;
+  transition: padding var(--dur-mid) var(--ease-spring);
+}
+
+.reader-stage.is-image-chapter:not(.is-zen-mode) {
+  padding: 66px 20px 96px;
+}
+
+.reader-view.is-zen-mode .reader-stage {
+  padding: 36px 28px 36px;
+}
+
+/* Clip viewport for Paged / Spread / Vertical / Scroll */
+.reader-clip {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  max-width: var(--reader-width);
+  overflow: hidden;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.reader-stage.mode-spread .reader-clip {
+  max-width: min(1440px, calc(var(--reader-width) * 1.95 + 64px));
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-clip {
+  width: 100%;
+  max-width: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 20px;
+}
+
+.reader-stage.mode-vertical .reader-clip {
+  max-width: min(1440px, 92vw);
+  overflow: hidden;
+}
+
+.reader-stage.mode-vertical.mode-scroll .reader-clip {
+  writing-mode: vertical-rl;
+  -webkit-writing-mode: vertical-rl;
+  max-width: min(1240px, 90vw);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.reader-stage.mode-vertical.is-paged .reader-clip {
+  overflow: hidden;
+}
+
+/* Center spine shadow for 2-page spread */
+.spread-spine-shadow {
+  position: absolute;
+  top: 64px;
+  bottom: 58px;
+  left: 50%;
+  width: 44px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.08) 46%,
+    rgba(0, 0, 0, 0.16) 50%,
+    rgba(0, 0, 0, 0.08) 54%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Flow Container */
+.reader-flow {
+  font-family: var(--reader-font);
+  font-size: var(--reader-size);
+  line-height: var(--reader-lh);
+  letter-spacing: var(--reader-ls);
+  color: var(--text-primary);
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+  line-break: strict;
+  hanging-punctuation: allow-end;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.reader-stage.mode-paged .reader-flow,
+.reader-stage.mode-spread .reader-flow {
+  height: 100%;
+  column-fill: auto;
+  will-change: transform;
+}
+
+.reader-flow.animate-turn {
+  transition: transform 220ms var(--ease-spring);
+}
+
+[data-theme="eink"] .reader-flow.animate-turn {
+  transition: none;
+}
+
+.reader-stage.mode-spread .reader-flow {
+  column-rule: 1px solid var(--border-subtle);
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow {
+  width: 100%;
+  max-width: var(--reader-width);
+  margin: 0 auto;
+  padding-bottom: 120px;
+}
+
+.reader-stage.mode-vertical .reader-flow {
+  writing-mode: vertical-rl;
+  -webkit-writing-mode: vertical-rl;
+  text-orientation: mixed;
+  height: 100%;
+  width: auto;
+  padding: 12px 24px;
+}
+
+.reader-stage.mode-vertical.mode-scroll .reader-flow {
+  padding: 0 24px;
+  height: 100%;
+  width: auto;
+}
+
+.reader-stage.mode-vertical.is-paged .reader-flow {
+  column-fill: auto;
+  padding: 0;
+  margin: 0;
+  hanging-punctuation: none;
+  will-change: transform;
+}
+
+.reader-stage.mode-vertical .reader-flow .num-upright {
+  text-combine-upright: digits 2;
+}
+
+/* Editorial Content Styling */
+.reader-flow h1,
+.reader-flow h2,
+.reader-flow h3,
+.reader-flow h4 {
+  font-family: var(--font-display), var(--reader-font);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+  margin: 0;
+  margin-block: 1.15em 0.55em;
+  break-after: avoid;
+}
+
+.reader-flow h1 { font-size: 1.68em; letter-spacing: -0.01em; }
+.reader-flow h2 { font-size: 1.36em; }
+.reader-flow h3 { font-size: 1.15em; }
+
+.reader-flow p {
+  margin: 0;
+  margin-block-end: var(--reader-para-gap);
+  text-align: justify;
+}
+
+.reader-flow.has-indent p:not(:first-of-type) {
+  text-indent: 2em;
+}
+
+.reader-stage.mode-vertical .reader-flow.has-indent p:not(:first-of-type) {
+  text-indent: 2em;
+}
+
+.reader-flow p.no-auto-indent {
+  text-indent: 0 !important;
+}
+
+.reader-flow p.spacer-para {
+  margin: 0;
+  margin-block: 0.35em;
+  block-size: 0.6em;
+  text-indent: 0 !important;
+}
+
+.reader-flow blockquote {
+  margin: 0;
+  margin-block: 1.1em;
+  padding-block: 0.65em;
+  padding-inline: 1.1em;
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  color: var(--text-secondary);
+}
+
+.reader-flow figure,
+.split-pane-body figure {
+  margin: 1em 0;
+  padding: 0;
+}
+
+.reader-flow pre {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  line-height: 1.6;
+  padding: 14px 18px;
+  border-radius: var(--r-md);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  writing-mode: horizontal-tb !important;
+  text-indent: 0 !important;
+}
+
+[data-theme="lunar"] .reader-flow pre,
+[data-theme="eink"] .reader-flow pre {
+  background: rgba(0, 0, 0, 0.055);
+}
+
+.reader-flow code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(120, 150, 200, 0.14);
+}
+
+.reader-flow pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.md-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.2em 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reader-flow table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.9em;
+  writing-mode: horizontal-tb !important;
+}
+
+.reader-flow tr {
+  break-inside: avoid;
+}
+
+.reader-flow th, .reader-flow td {
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+  min-width: 56px;
+}
+
+.reader-flow th {
+  background: var(--bg-hover);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reader-flow img {
+  max-width: 100%;
+  max-height: 88vh;
+  height: auto;
+  border-radius: var(--r-sm);
+  display: block;
+  margin: 1em auto;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.reader-flow a[data-aether-footnote] img {
+  display: inline !important;
+  width: auto !important;
+  height: 1.1em !important;
+  max-width: 1.8em !important;
+  max-height: 1.2em !important;
+  margin: 0 !important;
+  vertical-align: middle;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.reader-flow svg {
+  max-width: 100%;
+  max-height: calc(100vh - 168px);
+  height: auto;
+  display: block;
+  margin: 0.5em auto;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow img,
+.reader-stage:not(.mode-scroll) .reader-flow svg {
+  max-width: calc(var(--aether-col-w, 720px) - 8px);
+  max-height: calc(var(--aether-col-h, 600px) - 8px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto;
+  display: block;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.reader-stage.mode-vertical.mode-scroll .reader-flow img,
+.reader-stage.mode-vertical.mode-scroll .reader-flow svg {
+  max-height: calc(var(--aether-col-h, 600px) - 16px);
+  max-width: calc(var(--aether-col-w, 90vw) - 48px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 0 1em;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .epub-img-block,
+.reader-stage:not(.mode-scroll) .reader-flow .epub-cover-wrap {
+  writing-mode: horizontal-tb !important;
+  -webkit-writing-mode: horizontal-tb !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-indent: 0 !important;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .epub-img-block.is-full-page,
+.reader-stage:not(.mode-scroll) .reader-flow .epub-cover-wrap {
+  width: var(--aether-col-w, 720px);
+  height: var(--aether-col-h, 600px);
+  break-before: column;
+  -webkit-column-break-before: always;
+  break-after: column;
+  -webkit-column-break-after: always;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .epub-img-block.is-full-page > a,
+.reader-stage:not(.mode-scroll) .reader-flow .epub-cover-wrap > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .epub-img-block.is-full-page img,
+.reader-stage:not(.mode-scroll) .reader-flow .epub-cover-wrap img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  margin: 0;
+  cursor: zoom-in;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .epub-img-block.is-first-block,
+.reader-stage:not(.mode-scroll) .reader-flow .epub-cover-wrap.is-first-block {
+  break-before: auto;
+  -webkit-column-break-before: auto;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .epub-img-block.is-last-block,
+.reader-stage:not(.mode-scroll) .reader-flow .epub-cover-wrap.is-last-block {
+  break-after: auto;
+  -webkit-column-break-after: auto;
+}
+
+.reader-stage.mode-scroll .reader-flow .epub-img-block,
+.reader-stage.mode-scroll .reader-flow .epub-cover-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1.15em auto;
+  padding: 0;
+  text-indent: 0 !important;
+  width: auto;
+  height: auto;
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .epub-img-block.is-full-page,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .epub-cover-wrap {
+  width: var(--aether-scroll-w, 100%);
+  max-width: var(--aether-scroll-w, 100%);
+  margin: 1.25em calc((100% - var(--aether-scroll-w, 100%)) / 2);
+  overflow: hidden;
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow blockquote .epub-img-block.is-full-page,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow li .epub-img-block.is-full-page,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow td .epub-img-block.is-full-page {
+  width: 100%;
+  max-width: 100%;
+  margin: 1em auto;
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .epub-img-block.is-full-page > a,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .epub-cover-wrap > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  text-decoration: none;
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .epub-img-block.is-full-page img,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .epub-cover-wrap img {
+  max-width: 100%;
+  max-height: var(--aether-scroll-h, 80vh);
+  width: auto;
+  height: auto;
+  margin: 0;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.reader-stage.mode-vertical.mode-scroll .reader-flow .epub-img-block,
+.reader-stage.mode-vertical.mode-scroll .reader-flow .epub-cover-wrap {
+  writing-mode: horizontal-tb !important;
+  -webkit-writing-mode: horizontal-tb !important;
+  height: var(--aether-col-h, 600px);
+  width: auto;
+  margin: 0 1em;
+}
+
+.reader-stage.mode-vertical.mode-scroll .reader-flow .epub-img-block.is-full-page > a,
+.reader-stage.mode-vertical.mode-scroll .reader-flow .epub-cover-wrap > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-decoration: none;
+}
+
+.reader-stage.mode-vertical.mode-scroll .reader-flow .epub-img-block.is-full-page img,
+.reader-stage.mode-vertical.mode-scroll .reader-flow .epub-cover-wrap img {
+  height: calc(var(--aether-col-h, 600px) - 16px);
+  width: auto;
+  max-width: calc(var(--aether-col-w, 90vw) - 48px);
+  max-height: calc(var(--aether-col-h, 600px) - 16px);
+  margin: 0;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.reader-flow img.is-editorial-img {
+  max-width: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.epub-cover-img {
+  border-radius: var(--r-sm);
+}
+
+.scroll-chapter-nav {
+  margin-top: 48px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  writing-mode: horizontal-tb !important;
+}
+
+.reader-stage.mode-vertical.mode-scroll .scroll-chapter-nav {
+  margin: 0 0 0 32px;
+  padding: 18px 20px;
+  border-top: none;
+  border-right: 1px solid var(--border-subtle);
+  flex-direction: column;
+  justify-content: center;
+  min-width: 148px;
+  height: 100%;
+}
+
+.reader-flow a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+.reader-flow a[data-aether-footnote="1"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  margin: 0 2px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  text-decoration: none;
+  font-size: 0.78em;
+  font-family: var(--font-mono);
+  vertical-align: super;
+}
+
+.reader-flow .callout {
+  margin: 1.2em 0;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-glass);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.reader-flow .callout-tip { border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
+.reader-flow .callout-warning, .reader-flow .callout-caution { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+.reader-flow .callout-title { font-weight: 700; font-size: 0.9em; margin-bottom: 4px; color: var(--accent); }
+
+/* Ruby annotations */
+.reader-flow ruby rt {
+  font-size: 0.56em;
+  color: var(--text-secondary);
+}
+
+/* Highlights inside text */
+mark.aether-hl {
+  color: inherit;
+  border-radius: 3px;
+  padding: 1px 0;
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+
+mark.aether-hl:hover { filter: brightness(1.18); }
+mark.aether-hl[data-color="cyan"] { background: var(--hl-cyan); border-bottom: 2px solid var(--hl-cyan-line); }
+mark.aether-hl[data-color="amber"] { background: var(--hl-amber); border-bottom: 2px solid var(--hl-amber-line); }
+mark.aether-hl[data-color="rose"] { background: var(--hl-rose); border-bottom: 2px solid var(--hl-rose-line); }
+mark.aether-hl[data-color="emerald"] { background: var(--hl-emerald); border-bottom: 2px solid var(--hl-emerald-line); }
+mark.aether-hl[data-color="violet"] { background: var(--hl-violet); border-bottom: 2px solid var(--hl-violet-line); }
+
+mark.aether-tts-active {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+mark.aether-search-flash {
+  background: rgba(251, 191, 36, 0.45);
+  color: inherit;
+  border-radius: 4px;
+  animation: pulseFlash 2.4s ease forwards;
+}
+
+@keyframes pulseFlash {
+  0% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.55); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Focus Spotlight & Optical Guide */
+.reader-stage.focus-spotlight .reader-flow p,
+.reader-stage.focus-spotlight .reader-flow li,
+.reader-stage.focus-spotlight .reader-flow blockquote {
+  opacity: 0.30;
+  transition: opacity 220ms ease;
+}
+
+.reader-stage.focus-spotlight .reader-flow p:hover,
+.reader-stage.focus-spotlight .reader-flow li:hover,
+.reader-stage.focus-spotlight .reader-flow blockquote:hover,
+.reader-stage.focus-spotlight .reader-flow .is-spotlight-active {
+  opacity: 1;
+}
+
+.focus-ruler-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 44px;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 10%, transparent) 50%,
+    transparent 100%
+  );
+  border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: translateY(-50%);
+}
+
+/* Click/Hover Side Page Arrows */
+.page-nav-zone {
+  position: absolute;
+  top: 72px;
+  bottom: 72px;
+  width: 68px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.page-nav-zone.prev { left: 8px; }
+.page-nav-zone.next { right: 8px; }
+
+.reader-stage.mode-scroll .page-nav-zone {
+  display: none;
+}
+
+.page-nav-zone:hover {
+  opacity: 1;
+}
+
+.page-nav-pill {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-glass);
+}
+
+/* ==========================================================================
+   PDF & Comic Viewers
+   ========================================================================== */
+
+.media-scroll-stage {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: 68px 24px 138px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.reader-view.is-zen-mode .media-scroll-stage {
+  padding: 20px 24px 20px;
+}
+
+.media-scroll-stage.is-pannable {
+  cursor: grab;
+}
+
+.media-scroll-stage.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.pdf-spread-row {
+  margin: auto;
+  flex-shrink: 0;
+  min-width: min-content;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.pdf-page-img {
+  display: block;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.42);
+  background: transparent;
+  transition: filter var(--dur-fast) ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pdf-tone-dark .pdf-page-img {
+  filter: invert(0.92) hue-rotate(180deg) contrast(0.94);
+  box-shadow: none;
+}
+
+.pdf-tone-sepia .pdf-page-img {
+  filter: sepia(0.32) brightness(0.95) contrast(0.97);
+}
+
+.comic-spread-wrap {
+  margin: auto;
+  flex-shrink: 0;
+  min-width: min-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.comic-page-img {
+  max-height: calc(100vh - 216px);
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.comic-webtoon-list {
+  margin: 0 auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: min(980px, 100%);
+}
+
+.comic-webtoon-list img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Split Reference Pane */
+.split-pane {
+  width: 390px;
+  max-width: 42vw;
+  height: 100%;
+  border-left: 1px solid var(--border-glass);
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(28px);
+  display: flex;
+  flex-direction: column;
+  z-index: 15;
+}
+
+.split-pane-header {
+  padding: 70px 16px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: padding-top var(--dur-mid) var(--ease-spring);
+}
+
+.reader-view.is-hud-hidden .split-pane-header,
+.reader-view.is-zen-mode .split-pane-header {
+  padding-top: 14px;
+}
+
+.split-pane-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+  font-family: var(--reader-font);
+  font-size: 15.5px;
+  line-height: 1.72;
+  user-select: text;
+}
+
+.split-pane-body img,
+.split-pane-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  margin: 0.9em auto;
+  border-radius: var(--r-sm);
+  cursor: zoom-in;
+}
+
+.split-pane-body a[data-aether-footnote] img {
+  display: inline;
+  width: auto;
+  height: 1.1em;
+  max-height: 1.2em;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Continuous Multi-Chapter Document & Right-Side Outline Rail */
+.continuous-chapter + .continuous-chapter {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.scroll-outline-rail {
+  width: 236px;
+  flex-shrink: 0;
+  height: 100%;
+  border-left: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-sidebar) 88%, transparent);
+  display: flex;
+  flex-direction: column;
+  padding: 72px 12px 98px 14px;
+  z-index: 10;
+}
+
+.reader-view.is-zen-mode .scroll-outline-rail,
+.reader-view.is-zen-mode .outline-reopen-pill {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .scroll-outline-rail:not(.is-narrow-overlay) {
+    display: none;
+  }
+  .scroll-outline-rail.is-narrow-overlay {
+    position: fixed;
+    top: 68px;
+    right: 14px;
+    bottom: 102px;
+    height: auto;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--border-glass);
+    padding: 14px 12px;
+    z-index: 36;
+    background: var(--bg-glass-strong);
+    box-shadow: var(--shadow-glass);
+  }
+}
+
+.outline-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.outline-rail-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.outline-rail-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 4px;
+}
+
+.outline-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 5px 8px;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all var(--dur-fast) ease;
+}
+
+.outline-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.outline-item.lvl-1 {
+  padding-left: 8px;
+  font-weight: 600;
+}
+
+.outline-item.lvl-2 {
+  padding-left: 16px;
+}
+
+.outline-item.lvl-3 {
+  padding-left: 26px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.outline-item.is-active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--bg-active);
+  font-weight: 600;
+}
+
+.outline-reopen-pill {
+  position: fixed;
+  right: 16px;
+  top: 76px;
+  z-index: 14;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.outline-reopen-pill:hover {
+  color: var(--text-primary);
+}
+
+/* Mermaid Flowchart Diagrams */
+.mermaid-diagram-wrap {
+  writing-mode: horizontal-tb !important;
+  -webkit-writing-mode: horizontal-tb !important;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-glass);
+  background: color-mix(in srgb, var(--bg-elevated) 72%, var(--bg-canvas));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  padding: 12px 14px 14px;
+  margin: 1.35em auto;
+  overflow: hidden;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+  user-select: none;
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow .mermaid-diagram-wrap {
+  width: var(--aether-scroll-w, 100%);
+  max-width: var(--aether-scroll-w, 100%);
+  margin: 1.4em calc((100% - var(--aether-scroll-w, 100%)) / 2);
+}
+
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow blockquote .mermaid-diagram-wrap,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow li .mermaid-diagram-wrap,
+.reader-stage.mode-scroll:not(.mode-vertical) .reader-flow td .mermaid-diagram-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 1em auto;
+}
+
+.reader-stage:not(.mode-scroll) .reader-flow .mermaid-diagram-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0.5em auto;
+}
+
+.split-pane-body .mermaid-diagram-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 1em 0;
+  padding: 10px 12px;
+}
+
+.mermaid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mermaid-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.mermaid-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mermaid-action-btn {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
+.mermaid-canvas {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.mermaid-canvas svg.aether-mermaid-svg {
+  display: block;
+  margin: 0 auto;
+  max-height: none;
+  cursor: zoom-in;
+  flex-shrink: 0;
+}
+
+.mermaid-source {
+  margin: 0 !important;
+  font-size: 0.8em;
+}

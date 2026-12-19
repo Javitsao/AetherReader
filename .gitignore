@@ -1,0 +1,26 @@
+# Private local book library, reading data & SQLite index
+data/
+
+# Compiled macOS bundles, icons & native helper binaries (rebuild with native/build_app.sh)
+Aether.app/
+native/bin/
+*.icns
+
+# Python & IDE caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# macOS & editor noise
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+.env

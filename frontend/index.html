@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether Reader</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/reader.css">
+  <link rel="stylesheet" href="/css/hud.css">
+</head>
+<body>
+  <div class="ambient-aura"></div>
+  <div class="paper-grain"></div>
+
+  <div class="app-root">
+    <!-- ==================== LIBRARY VIEW ==================== -->
+    <section id="library-view" class="library-view">
+      <aside class="library-sidebar">
+        <div class="brand-lockup">
+          <div class="brand-orb">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 5.5C6.5 4.5 9.5 5 12 6.5C14.5 5 17.5 4.5 22 5.5V19C17.5 18 14.5 18.5 12 20C9.5 18.5 6.5 18 2 19V5.5Z"/>
+              <path d="M12 6.5V20" stroke="#64D2FF"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Aether Reader</div>
+            <div class="brand-sub">Optical Edition</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-section-label"><span>閱讀狀態</span></div>
+          <div class="nav-list" id="status-nav-list">
+            <button class="nav-item is-active" data-status="all">
+              <span class="nav-item-left"><span>全部書庫</span></span>
+              <span class="nav-badge" id="count-all">0</span>
+            </button>
+            <button class="nav-item" data-status="reading">
+              <span class="nav-item-left"><span>正在閱讀</span></span>
+              <span class="nav-badge" id="count-reading">0</span>
+            </button>
+            <button class="nav-item" data-status="unread">
+              <span class="nav-item-left"><span>尚未開始</span></span>
+              <span class="nav-badge" id="count-unread">0</span>
+            </button>
+            <button class="nav-item" data-status="finished">
+              <span class="nav-item-left"><span>已讀完</span></span>
+              <span class="nav-badge" id="count-finished">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="folders-sidebar-section">
+          <div class="nav-section-label">
+            <span>本機資料夾</span>
+            <button class="chip hidden" id="btn-clear-folder" style="height:20px;padding:0 7px;font-size:10.5px;">全部</button>
+          </div>
+          <div class="nav-list folder-tree-list" id="folders-tree-list"></div>
+        </div>
+
+        <div>
+          <div class="nav-section-label">
+            <span>自訂書架</span>
+            <button class="icon-btn" id="btn-add-collection" title="新增書架分類" style="width:22px;height:22px;font-size:14px;">+</button>
+          </div>
+          <div class="nav-list" id="collections-list"></div>
+        </div>
+
+        <div>
+          <div class="nav-section-label"><span>智慧資料夾</span></div>
+          <div class="nav-list">
+            <button class="nav-item" id="btn-watch-folders">
+              <span class="nav-item-left"><span>監控資料夾同步</span></span>
+              <span class="nav-badge" id="watch-count">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="telemetry-mini-card" id="btn-telemetry">
+            <div style="font-size:11px;color:var(--text-secondary);display:flex;justify-content:space-between;">
+              <span>閱讀遙測儀表板</span>
+              <span id="mini-streak" style="color:var(--accent);">0 天連續</span>
+            </div>
+            <div class="tm-row">
+              <span class="tm-val" id="mini-today-min">0m</span>
+              <span style="font-size:11.5px;color:var(--text-muted);" id="mini-speed">今日專注</span>
+            </div>
+          </button>
+
+          <button class="pill-btn" id="btn-settings" style="width:100%;justify-content:space-between;">
+            <span>系統與 AI 設定</span>
+            <span style="font-size:11px;color:var(--text-muted);">⚙</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="library-main">
+        <header class="library-topbar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="search" id="lib-search-input" placeholder="篩選書名、作者、標籤… (或按 ⌘K 全書庫檢索)">
+            <kbd>⌘K</kbd>
+          </div>
+
+          <div class="topbar-controls">
+            <button class="pill-btn" id="btn-cmd-palette" title="指令中心與全文搜尋 (⌘K)">全文搜尋</button>
+            <button class="pill-btn" id="btn-import-folder" title="匯入整個資料夾">匯入資料夾</button>
+            <button class="pill-btn primary" id="btn-import-files">+ 匯入書籍</button>
+          </div>
+        </header>
+
+        <div class="filter-strip">
+          <div class="chip-group" id="format-chips">
+            <button class="chip is-active" data-format="all">全部格式</button>
+            <button class="chip" data-format="epub">EPUB</button>
+            <button class="chip" data-format="pdf">PDF</button>
+            <button class="chip" data-format="txt">TXT</button>
+            <button class="chip" data-format="md">Markdown</button>
+            <button class="chip" data-format="cbz">漫畫 CBZ</button>
+            <button class="chip" data-format="mobi">MOBI/AZW3</button>
+            <button class="chip" data-format="docx">DOCX/HTML/FB2</button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <select id="lib-sort" class="select-mini" title="排序方式">
+              <option value="recent">最近閱讀</option>
+              <option value="added">最新匯入</option>
+              <option value="title">書名筆畫/A-Z</option>
+              <option value="author">作者排序</option>
+              <option value="progress">閱讀進度</option>
+            </select>
+            <div class="segmented" id="lib-view-toggle" style="width:auto;">
+              <button data-view="folders" class="is-active">資料夾</button>
+              <button data-view="grid">封面牆</button>
+              <button data-view="spine">書脊</button>
+              <button data-view="list">清單</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shelf-scroll">
+          <div id="shelf-container"></div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== READER VIEW ==================== -->
+    <section id="reader-view" class="reader-view hidden">
+      <header id="hud-topbar" class="hud-topbar glass-panel">
+        <div class="hud-title-group">
+          <button class="icon-btn" id="btn-back-library" title="返回書庫 (Esc)">←</button>
+          <span class="hud-book-title" id="hud-book-title"></span>
+          <span class="hud-ch-title" id="hud-ch-title"></span>
+        </div>
+
+        <div class="hud-actions">
+          <button class="icon-btn" id="btn-cmd-palette-reader" title="全文搜尋 / 指令面板 (⌘K)">⌘K</button>
+          <button class="icon-btn" id="btn-bookmark-toggle" title="新增書籤 (B)">🔖</button>
+          <button class="icon-btn" id="btn-vertical-toggle" title="切換橫排/直排 (V)">直</button>
+          <button class="icon-btn" id="btn-split-toggle" title="雙欄對照視窗 (S)">◫</button>
+          <button class="icon-btn" id="btn-xray-toggle" title="Book X-Ray 本地知識透視">◈</button>
+          <button class="icon-btn" id="btn-tts-toggle" title="浮動聲波語音朗讀">♫</button>
+          <button class="icon-btn" id="btn-ai-toggle" title="AI 閱讀副駕駛">✦</button>
+          <button class="icon-btn" id="btn-tuner-toggle" title="排版與光學主題 (⌘T)">Aa</button>
+          <button class="icon-btn" id="btn-inspector-toggle" title="目錄 / 劃線筆記 / 書籤 (⌘B)">☰</button>
+          <button class="icon-btn" id="btn-zen-toggle" title="極簡禪模式 (⌘\)">⛶</button>
+        </div>
+      </header>
+
+      <div class="reader-workspace" id="reader-workspace">
+        <!-- Text Reading Stage -->
+        <div id="reader-stage" class="reader-stage mode-paged">
+          <div class="spread-spine-shadow hidden" id="spread-spine-shadow"></div>
+          <div id="reader-clip" class="reader-clip">
+            <div id="reader-flow" class="reader-flow has-indent"></div>
+          </div>
+          <div class="page-nav-zone prev" id="nav-prev-zone" title="上一頁">
+            <div class="page-nav-pill">‹</div>
+          </div>
+          <div class="page-nav-zone next" id="nav-next-zone" title="下一頁">
+            <div class="page-nav-pill">›</div>
+          </div>
+        </div>
+
+        <!-- PDF / Comic Stage -->
+        <div id="media-stage" class="media-scroll-stage hidden"></div>
+
+        <!-- Right-Side Continuous Scroll Outline Rail -->
+        <aside id="scroll-outline-rail" class="scroll-outline-rail hidden">
+          <div class="outline-rail-header">
+            <span class="outline-rail-title">章節導覽</span>
+            <button type="button" class="icon-btn" id="btn-outline-collapse" title="收合章節導覽" style="width:24px;height:24px;font-size:11px;">✕</button>
+          </div>
+          <nav class="outline-rail-list" id="scroll-outline-list"></nav>
+        </aside>
+        <button type="button" id="btn-outline-reopen" class="outline-reopen-pill glass-panel hidden" title="展開右側章節導覽">☰ 目錄</button>
+
+        <!-- Split Reference Pane -->
+        <aside id="split-pane" class="split-pane hidden">
+          <div class="split-pane-header">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              <span style="font-size:12px;color:var(--accent);font-weight:600;">對照視窗</span>
+              <select id="split-chapter-select" class="select-mini" style="flex:1;min-width:0;"></select>
+            </div>
+            <button class="icon-btn" id="btn-split-close" style="width:26px;height:26px;">✕</button>
+          </div>
+          <div id="split-pane-body" class="split-pane-body"></div>
+        </aside>
+      </div>
+
+      <div id="focus-ruler" class="focus-ruler-bar hidden"></div>
+      <div id="hud-whisper" class="hud-whisper"></div>
+
+      <!-- Bottom Optical Timeline HUD -->
+      <footer id="hud-bottom" class="hud-bottom glass-panel">
+        <div class="timeline-header">
+          <span id="timeline-chapter-label" class="timeline-chapter-label">第 1 章</span>
+          <div class="timeline-metrics">
+            <button type="button" id="timeline-word-toggle" class="timeline-word-btn" title="點擊切換：剩餘字數 / 已看字數">剩餘 -- 字</button>
+            <span id="timeline-total-words" class="timeline-total-words">總字數 --</span>
+            <span id="timeline-eta">估算剩餘 -- 分鐘</span>
+            <span id="timeline-pct" style="font-family:var(--font-mono);">0%</span>
+          </div>
+        </div>
+
+        <div class="timeline-track-wrap" id="timeline-track-wrap">
+          <div class="timeline-rail" id="timeline-rail">
+            <div class="timeline-fill" id="timeline-fill" style="width:0%;"></div>
+            <div id="timeline-markers"></div>
+            <div class="timeline-thumb" id="timeline-thumb" style="left:0%;"></div>
+          </div>
+          <div class="timeline-hover-tip glass-panel hidden" id="timeline-hover-tip"></div>
+        </div>
+
+        <div id="media-controls-row" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border-subtle);">
+          <div class="chip-group" id="media-mode-chips"></div>
+          <div style="display:flex;align-items:center;gap:6px;" id="media-zoom-controls"></div>
+        </div>
+      </footer>
+
+      <!-- Typography & Optical Theme Tuner Popover -->
+      <div id="tuner-popover" class="glass-popover glass-panel hidden">
+        <div>
+          <div class="tuner-section-label">光學主題</div>
+          <div class="theme-swatches" id="tuner-themes">
+            <button class="theme-swatch" data-theme="obsidian" style="background:#0b0e15;color:#e4e9f2;">曜石</button>
+            <button class="theme-swatch" data-theme="lunar" style="background:#f6f2ea;color:#1f1d1a;">宣紙</button>
+            <button class="theme-swatch" data-theme="cyber" style="background:#0e1628;color:#dce8f8;">霧藍</button>
+            <button class="theme-swatch" data-theme="eink" style="background:#ecece8;color:#111111;">墨水</button>
+            <button class="theme-swatch" data-theme="amber" style="background:#15100c;color:#e8d7be;">琥珀</button>
+          </div>
+        </div>
+
+        <div id="tuner-text-only" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <div class="tuner-section-label">版面模式</div>
+            <div class="segmented" id="tuner-layout">
+              <button data-layout="paged">單頁</button>
+              <button data-layout="spread">雙頁展開</button>
+              <button data-layout="scroll">流暢捲動</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="tuner-section-label">書寫方向 &amp; 繁簡即時轉換</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="segmented" id="tuner-vertical">
+                <button data-v="off">橫排</button>
+                <button data-v="on">直排</button>
+              </div>
+              <select id="tuner-convert" class="select-input" style="padding:5px 8px;font-size:12px;">
+                <option value="off">原文不轉換</option>
+                <option value="s2twp">簡轉繁 (台灣慣用詞)</option>
+                <option value="s2t">簡轉繁 (直譯)</option>
+                <option value="t2s">繁轉簡</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="tuner-section-label" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>字體選擇</span>
+              <button class="chip" id="btn-upload-font" style="height:22px;font-size:11px;">+ 匯入字型</button>
+            </div>
+            <select id="tuner-font" class="select-input"></select>
+          </div>
+
+          <div class="slider-row">
+            <span>字號</span>
+            <input type="range" id="tuner-size" min="13" max="36" step="1">
+            <span class="slider-val" id="tuner-size-val">19px</span>
+          </div>
+          <div class="slider-row">
+            <span>行高</span>
+            <input type="range" id="tuner-lh" min="1.2" max="3.4" step="0.05">
+            <span class="slider-val" id="tuner-lh-val">1.82</span>
+          </div>
+          <div class="slider-row">
+            <span>字距</span>
+            <input type="range" id="tuner-ls" min="-0.02" max="0.24" step="0.01">
+            <span class="slider-val" id="tuner-ls-val">0.02</span>
+          </div>
+          <div class="slider-row">
+            <span>版寬</span>
+            <input type="range" id="tuner-width" min="460" max="1200" step="20">
+            <span class="slider-val" id="tuner-width-val">740</span>
+          </div>
+
+          <div>
+            <label class="toggle-row">
+              <span>首行縮排 2 字元</span>
+              <input type="checkbox" id="tuner-indent">
+            </label>
+            <label class="toggle-row">
+              <span>專注聚光燈（柔暗非當前段落）</span>
+              <input type="checkbox" id="tuner-spotlight">
+            </label>
+            <label class="toggle-row">
+              <span>光學閱讀引導尺</span>
+              <input type="checkbox" id="tuner-ruler">
+            </label>
+          </div>
+        </div>
+        <div id="tuner-media-note" class="hidden" style="font-size:12px;color:var(--text-secondary);line-height:1.5;">PDF / 漫畫的單頁、雙頁與縮放模式請使用底部控制列切換。</div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="chip" id="btn-tuner-settings" style="flex:1;justify-content:center;height:30px;font-size:12px;">⚙ 透明度與系統設定</button>
+          <button type="button" class="chip danger-chip" id="btn-tuner-reset" style="height:30px;font-size:12px;padding:0 11px;">↺ 恢復預設</button>
+        </div>
+      </div>
+
+      <!-- Right Margin Inspector Drawer (TOC / Highlights / Bookmarks) -->
+      <aside id="inspector-drawer" class="side-drawer glass-panel hidden">
+        <div class="drawer-header">
+          <span style="font-weight:600;font-size:14px;">書籍導覽與筆記</span>
+          <div style="display:flex;gap:6px;">
+            <button class="chip" id="btn-export-md" title="匯出 Obsidian Markdown">匯出 MD</button>
+            <button class="chip" id="btn-export-json" title="匯出 JSON 備份">JSON</button>
+            <button class="icon-btn" id="btn-inspector-close" style="width:28px;height:28px;">✕</button>
+          </div>
+        </div>
+        <div class="drawer-tabs">
+          <button class="chip is-active" data-tab="toc">目錄</button>
+          <button class="chip" data-tab="notes">劃線與筆記</button>
+          <button class="chip" data-tab="bookmarks">書籤</button>
+        </div>
+        <div class="drawer-body" id="inspector-body"></div>
+      </aside>
+
+      <!-- Book X-Ray Drawer -->
+      <aside id="xray-drawer" class="side-drawer glass-panel hidden">
+        <div class="drawer-header">
+          <div>
+            <div style="font-weight:600;font-size:14px;">Book X-Ray 知識透視</div>
+            <div style="font-size:11px;color:var(--text-muted);">100% 本機篇幅光譜與關鍵名詞提取</div>
+          </div>
+          <button class="icon-btn" id="btn-xray-close" style="width:28px;height:28px;">✕</button>
+        </div>
+        <div class="drawer-body" id="xray-body"></div>
+      </aside>
+
+      <!-- AI Copilot Drawer -->
+      <aside id="ai-drawer" class="side-drawer glass-panel hidden">
+        <div class="drawer-header">
+          <div>
+            <div style="font-weight:600;font-size:14px;">AI 閱讀副駕駛</div>
+            <div style="font-size:11px;color:var(--text-muted);" id="ai-provider-badge">未啟用</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="chip" id="btn-ai-config">設定</button>
+            <button class="icon-btn" id="btn-ai-close" style="width:28px;height:28px;">✕</button>
+          </div>
+        </div>
+        <div class="drawer-body" id="ai-body">
+          <div class="field-group">
+            <label>選取片段 / 上下文</label>
+            <textarea id="ai-context-input" class="text-area" rows="3" placeholder="反白書中文字或在此貼上段落…"></textarea>
+          </div>
+          <div class="chip-group">
+            <button class="chip" data-ai-action="explain">深度解析</button>
+            <button class="chip" data-ai-action="summarize">精煉摘要</button>
+            <button class="chip" data-ai-action="translate">流暢翻譯</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="ai-question-input" class="text-input" placeholder="針對段落或本書提問…">
+            <button class="pill-btn primary" id="btn-ai-send" style="flex-shrink:0;white-space:nowrap;">送出</button>
+          </div>
+          <div id="ai-response-area" style="margin-top:6px;font-size:13.5px;line-height:1.7;user-select:text;"></div>
+        </div>
+      </aside>
+
+      <!-- Floating TTS Acoustic Waveform HUD -->
+      <div id="tts-hud" class="tts-hud glass-panel hidden">
+        <div class="tts-wave-row">
+          <button class="icon-btn is-active" id="tts-play-pause" title="播放 / 暫停">▶</button>
+          <canvas id="tts-wave-canvas" width="120" height="30"></canvas>
+          <button class="icon-btn" id="tts-stop" title="停止朗讀">■</button>
+          <button class="icon-btn" id="tts-close" title="關閉">✕</button>
+        </div>
+        <div class="slider-row">
+          <span style="font-size:11.5px;color:var(--text-secondary);">語速</span>
+          <input type="range" id="tts-rate" min="0.75" max="2.5" step="0.05" value="1.05">
+          <span class="slider-val" id="tts-rate-val">1.05x</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <select id="tts-voice" class="select-mini" style="flex:1;min-width:0;"></select>
+          <select id="tts-sleep" class="select-mini" title="睡眠定時">
+            <option value="0">不限時</option>
+            <option value="15">15 分鐘</option>
+            <option value="30">30 分鐘</option>
+            <option value="60">60 分鐘</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Selection Floating Action Pill -->
+      <div id="selection-pill" class="selection-pill glass-panel hidden">
+        <button class="color-dot" data-color="cyan" style="background:#38bdf8;" title="光學藍"></button>
+        <button class="color-dot" data-color="amber" style="background:#fbbf24;" title="琥珀金"></button>
+        <button class="color-dot" data-color="rose" style="background:#f472b6;" title="緋櫻粉"></button>
+        <button class="color-dot" data-color="emerald" style="background:#34d399;" title="翡翠綠"></button>
+        <button class="color-dot" data-color="violet" style="background:#a78bfa;" title="星雲紫"></button>
+        <span style="width:1px;height:18px;background:var(--border-glass);"></span>
+        <button class="chip" id="sel-btn-note" style="height:24px;font-size:11.5px;">筆記</button>
+        <button class="chip" id="sel-btn-ai" style="height:24px;font-size:11.5px;">AI 解析</button>
+        <button class="chip" id="sel-btn-copy" style="height:24px;font-size:11.5px;">複製</button>
+      </div>
+
+      <!-- Footnote Glass Popover -->
+      <div id="footnote-popover" class="footnote-popover glass-panel hidden"></div>
+
+      <!-- Illustration Lightbox & Zoom Viewer -->
+      <div id="image-lightbox" class="image-lightbox hidden" role="dialog" aria-modal="true" aria-label="插畫放大檢視">
+        <div class="lightbox-toolbar glass-panel">
+          <span id="lightbox-caption" class="lightbox-caption">插畫檢視</span>
+          <div class="lightbox-controls">
+            <button type="button" class="icon-btn" id="lightbox-zoom-out" title="縮小" style="width:28px;height:28px;">−</button>
+            <button type="button" class="chip" id="lightbox-zoom-reset" title="重設為 100%" style="height:26px;min-width:52px;justify-content:center;font-family:var(--font-mono);font-size:11.5px;padding:0 8px;">100%</button>
+            <button type="button" class="icon-btn" id="lightbox-zoom-in" title="放大" style="width:28px;height:28px;">+</button>
+            <button type="button" class="icon-btn" id="btn-lightbox-close" title="關閉 (Esc)" style="width:28px;height:28px;">✕</button>
+          </div>
+        </div>
+        <div id="lightbox-stage" class="lightbox-stage">
+          <img id="lightbox-img" src="" alt="">
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- ⌘K Command Palette & Full-Text Search -->
+  <div id="palette-backdrop" class="modal-backdrop hidden">
+    <div class="palette-shell glass-panel">
+      <div class="palette-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="palette-input" placeholder="輸入指令、書名，或搜尋全書庫內文關鍵字…">
+        <kbd>Esc</kbd>
+      </div>
+      <div id="palette-results" class="palette-results"></div>
+    </div>
+  </div>
+
+  <!-- Book Metadata & Cover Editor Modal -->
+  <div id="book-editor-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel">
+      <div class="drawer-header">
+        <span style="font-weight:600;font-size:15px;">編輯書籍資訊</span>
+        <button class="icon-btn" id="btn-editor-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:16px;align-items:center;">
+          <img id="edit-cover-preview" src="" alt="cover" style="width:82px;height:116px;object-fit:cover;border-radius:10px;border:1px solid var(--border-glass);">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="pill-btn" id="btn-change-cover">更換封面圖片</button>
+            <span style="font-size:11.5px;color:var(--text-muted);" id="edit-format-info"></span>
+          </div>
+        </div>
+        <div class="field-group"><label>書名</label><input type="text" id="edit-title" class="text-input"></div>
+        <div class="field-group"><label>作者</label><input type="text" id="edit-author" class="text-input"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field-group">
+            <label>書架分類</label>
+            <select id="edit-collection" class="select-input"></select>
+          </div>
+          <div class="field-group">
+            <label>閱讀狀態</label>
+            <select id="edit-status" class="select-input">
+              <option value="unread">尚未開始</option>
+              <option value="reading">正在閱讀</option>
+              <option value="finished">已讀完</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group"><label>標籤（逗號分隔）</label><input type="text" id="edit-tags" class="text-input" placeholder="科幻, 設計, 輕小說"></div>
+        <div class="field-group"><label>簡介</label><textarea id="edit-description" class="text-area" rows="3"></textarea></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;">
+          <button class="pill-btn danger" id="btn-delete-book">從書庫移除</button>
+          <button class="pill-btn primary" id="btn-save-book">儲存變更</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reading Telemetry Dashboard Modal -->
+  <div id="telemetry-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card wide glass-panel">
+      <div class="drawer-header">
+        <div>
+          <div style="font-weight:600;font-size:15px;">個人閱讀遙測儀表板</div>
+          <div style="font-size:11.5px;color:var(--text-muted);">100% 本地隱私統計 · 過去 16 週閱讀能量熱圖</div>
+        </div>
+        <button class="icon-btn" id="btn-telemetry-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div class="modal-body" id="telemetry-body"></div>
+    </div>
+  </div>
+
+  <!-- Settings & AI Provider Modal -->
+  <div id="settings-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel">
+      <div class="drawer-header">
+        <span style="font-weight:600;font-size:15px;">系統外觀與 AI 副駕駛設定</span>
+        <button class="icon-btn" id="btn-settings-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label>預設全局主題</label>
+          <select id="set-theme" class="select-input">
+            <option value="obsidian">曜石微光 Obsidian Glass</option>
+            <option value="lunar">月光宣紙 Lunar Paper</option>
+            <option value="cyber">深空霧藍 Cyber Slate</option>
+            <option value="eink">電子墨水 E-Ink Matte</option>
+            <option value="amber">暖琥珀夜讀 Aurora Amber</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>閱讀器上下工具列透明度</label>
+          <div class="slider-row">
+            <span>上方工具列</span>
+            <input type="range" id="set-hud-top-opacity" min="0.10" max="1.00" step="0.05" value="0.88">
+            <span class="slider-val" id="set-hud-top-opacity-val">88%</span>
+          </div>
+          <div class="slider-row">
+            <span>下方進度條</span>
+            <input type="range" id="set-hud-bottom-opacity" min="0.10" max="1.00" step="0.05" value="0.88">
+            <span class="slider-val" id="set-hud-bottom-opacity-val">88%</span>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border-subtle);width:100%;">
+        <label class="toggle-row" style="font-weight:600;">
+          <span>啟用 AI 閱讀副駕駛（選字解析 / 摘要 / 翻譯）</span>
+          <input type="checkbox" id="set-ai-enabled">
+        </label>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field-group">
+            <label>AI 服務提供者</label>
+            <select id="set-ai-provider" class="select-input">
+              <option value="ollama">本機 Ollama（完全離線）</option>
+              <option value="openai">OpenAI / DeepSeek 相容 API</option>
+              <option value="gemini">Google Gemini API</option>
+              <option value="anthropic">Anthropic Claude API</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>模型名稱</label>
+            <input type="text" id="set-ai-model" class="text-input" placeholder="qwen2.5:7b">
+          </div>
+        </div>
+        <div class="field-group"><label>API Base URL</label><input type="text" id="set-ai-url" class="text-input" placeholder="http://127.0.0.1:11434"></div>
+        <div class="field-group"><label>API Key（僅儲存於本機資料庫）</label><input type="password" id="set-ai-key" class="text-input" placeholder="Ollama 本機模型可留空"></div>
+        <div class="field-group"><label>系統提示詞</label><textarea id="set-ai-prompt" class="text-area" rows="2"></textarea></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="pill-btn" id="btn-test-ai">測試連線</button>
+          <span id="ai-test-status" style="font-size:12px;color:var(--text-secondary);flex:1;min-width:80px;"></span>
+          <button class="pill-btn danger" id="btn-reset-settings">↺ 恢復系統預設</button>
+          <button class="pill-btn primary" id="btn-save-settings">儲存設定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch Folders Modal -->
+  <div id="watch-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel">
+      <div class="drawer-header">
+        <span style="font-weight:600;font-size:15px;">監控資料夾（自動匯入新書）</span>
+        <button class="icon-btn" id="btn-watch-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="watch-path-input" class="text-input" placeholder="輸入本機書籍資料夾絕對路徑…">
+          <button class="pill-btn" id="btn-watch-browse">選擇</button>
+          <button class="pill-btn primary" id="btn-watch-add">新增</button>
+        </div>
+        <div id="watch-folders-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="pill-btn" id="btn-watch-sync-now">立即掃描同步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Double-Confirmation Dialog Modal -->
+  <div id="confirm-backdrop" class="modal-backdrop hidden" style="z-index:92;">
+    <div class="modal-card glass-panel" style="max-width:430px;">
+      <div class="drawer-header">
+        <span id="confirm-title" style="font-weight:600;font-size:15px;">確認操作</span>
+        <button class="icon-btn" id="btn-confirm-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div id="confirm-message" style="font-size:13.5px;line-height:1.65;color:var(--text-secondary);"></div>
+        <div id="confirm-step2-note" class="hidden" style="padding:10px 12px;border-radius:10px;border:1px solid var(--danger-border);background:var(--danger-bg);color:var(--danger-text);font-size:12.5px;font-weight:500;">
+          ⚠ 請再次點擊下方紅色按鈕以進行最終確認（重設後無法復原）。
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button type="button" class="pill-btn" id="btn-confirm-cancel">取消</button>
+          <button type="button" class="pill-btn danger" id="btn-confirm-ok">確認</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Glass Input Prompt Modal -->
+  <div id="input-modal-backdrop" class="modal-backdrop hidden" style="z-index:93;">
+    <div class="modal-card glass-panel" style="max-width:440px;">
+      <div class="drawer-header">
+        <span id="input-modal-title" style="font-weight:600;font-size:15px;">輸入內容</span>
+        <button class="icon-btn" id="btn-input-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div id="input-modal-message" style="font-size:13px;line-height:1.55;color:var(--text-secondary);"></div>
+        <input type="text" id="input-modal-field" class="text-input" placeholder="">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button type="button" class="pill-btn" id="btn-input-cancel">取消</button>
+          <button type="button" class="pill-btn primary" id="btn-input-ok">確認</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dropzone & Toast -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-card">
+      <div style="font-size:22px;font-weight:700;margin-bottom:8px;">放開滑鼠立即匯入書庫</div>
+      <div style="font-size:13.5px;color:var(--text-secondary);">支援 EPUB · PDF · TXT · Markdown · CBZ · MOBI · AZW3 · DOCX · HTML · FB2</div>
+    </div>
+  </div>
+
+  <!-- Floating Import Progress & Result HUD -->
+  <div id="import-progress-hud" class="import-hud glass-panel hidden">
+    <div class="import-hud-header">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <span id="import-hud-icon" class="import-dot is-running"></span>
+        <span id="import-hud-title" style="font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">準備匯入…</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button class="chip hidden" id="import-hud-cancel" style="height:24px;font-size:11px;">停止匯入</button>
+        <button class="icon-btn" id="import-hud-close" style="width:24px;height:24px;font-size:12px;" title="關閉">✕</button>
+      </div>
+    </div>
+
+    <div class="import-bar-track">
+      <div id="import-bar-fill" class="import-bar-fill" style="width:0%;"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;">
+      <span id="import-current-file" style="color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">正在掃描檔案…</span>
+      <span id="import-progress-counter" style="font-family:var(--font-mono);color:var(--text-muted);flex-shrink:0;">0 / 0</span>
+    </div>
+
+    <div class="import-stats-row">
+      <span class="import-stat-pill ok" id="import-stat-ok">成功 0</span>
+      <span class="import-stat-pill skip" id="import-stat-skip">已存在略過 0</span>
+      <span class="import-stat-pill err" id="import-stat-err">失敗 0</span>
+    </div>
+
+    <div id="import-error-wrap" class="hidden">
+      <button class="chip" id="import-error-toggle" style="height:24px;font-size:11px;width:100%;justify-content:space-between;">
+        <span>查看失敗項目與原因</span>
+        <span id="import-error-chevron">▾</span>
+      </button>
+      <div id="import-error-list" class="import-error-list hidden"></div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="file-upload-input" multiple accept=".epub,.pdf,.txt,.md,.markdown,.cbz,.zip,.docx,.html,.htm,.fb2,.mobi,.azw3,.prc" class="hidden">
+  <input type="file" id="cover-upload-input" accept="image/*" class="hidden">
+  <input type="file" id="font-upload-input" accept=".ttf,.otf,.woff,.woff2" class="hidden">
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
