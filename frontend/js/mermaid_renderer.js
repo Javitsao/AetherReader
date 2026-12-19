@@ -1364,11 +1364,12 @@ export function fitMermaidDiagrams(root, { mode = "scroll", maxW = 0, maxH = 0 }
         svg.style.maxWidth = "100%";
         canvas.style.overflowX = "hidden";
       } else {
-        const lw = Math.round(nw * 0.55);
+        const lw = Math.max(availW, Math.round(nw * 0.45));
         svg.style.width = `${lw}px`;
-        svg.style.height = `${Math.round(nh * 0.55)}px`;
+        svg.style.height = `${Math.round(nh * (lw / nw))}px`;
         svg.style.maxWidth = "none";
         canvas.style.overflowX = "auto";
+        canvas.scrollLeft = 0;
       }
     } else {
       // Paged, Spread, Vertical-Paged, Vertical-Scroll: fit inside colW x colH without clipping

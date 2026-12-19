@@ -523,6 +523,18 @@ class AetherTestSuite(TestCase):
             self.assertEqual(reset_res["summary"]["total_minutes"], 0.0)
             self.assertEqual(reset_res["summary"]["speed_cpm"], 0)
 
+            # Immediately reuse same HTTP/1.1 keep-alive connection for POST /api/settings/reset
+            conn.request(
+                "POST",
+                "/api/settings/reset",
+                body=b"{}",
+                headers={"X-Aether-Token": token, "Content-Type": "application/json"},
+            )
+            r7 = conn.getresponse()
+            settings_res = json.loads(r7.read().decode("utf-8"))
+            self.assertEqual(r7.status, 200)
+            self.assertIsInstance(settings_res, dict)
+
             # 6. Markdown Mermaid fence preservation (including trailing attributes & <br/>)
             md_fc_html, _, _ = markdown_to_html(
                 '```mermaid title="demo"\nflowchart LR\n  A["一年級<br/>D班"] --> B["二年級"]\n```'
@@ -530,6 +542,44 @@ class AetherTestSuite(TestCase):
             self.assertIn('<code class="language-mermaid">', md_fc_html)
             self.assertIn("flowchart LR", md_fc_html)
             self.assertIn("&lt;br/&gt;", md_fc_html)
+
+            # 7. Procedural SVG cover wraps long title inside clipPath
+            long_p = self.fixtures_dir / "這是一本標題非常非常長而且包含英文字母LongBookTitle的測試書籍.txt"
+            long_p.write_text("第1章\n\n長期測試內容。", encoding="utf-8")
+            book_long, _ = self.lib.ingest_file(long_p, copy_file=False)
+            cov = self.lib.resolve_cover(book_long["id"])
+            self.assertIsNotNone(cov)
+            svg_text = cov[0].decode("utf-8")
+            self.assertIn('<clipPath id="titleClip">', svg_text)
+            self.assertGreaterEqual(svg_text.count("<text "), 2)
+
+            # 8. X-Ray table cell boundary spacing & CJK n-gram fragment pruning
+            tbl_res = sanitize_html(
+                "<table><tr><td><a href='#c1'>4月1日</a></td><td>無人島生存測驗</td></tr></table>",
+                "b_xray_tbl",
+            )
+            self.assertIn("4月1日 無人島生存測驗", tbl_res["plain_text"])
+            self.assertNotIn("4月1日無人島", tbl_res["plain_text"])
+
+            frag_p = self.fixtures_dir / "xray_frag.txt"
+            frag_p.write_text(
+                "第1章\n\n"
+                + ("第一次無人島生存考驗，\n" * 6)
+                + ("第二次無人島生存考驗。\n" * 5)
+                + ("學園無人島生存規則。\n" * 4)
+                + "綾小路清隆觀察規則。\n"
+                + "詢問綾小路清隆意見。\n"
+                + "跟隨綾小路清隆行動。\n"
+                + "信任綾小路清隆判斷。\n"
+                + ("一句話喚醒記憶的筆記。\n" * 4),
+                encoding="utf-8",
+            )
+            book_frag, _ = self.lib.ingest_file(frag_p, copy_file=False)
+            xray_frag = analyze_book_xray(self.db, book_frag["id"])
+            frag_terms = {e["term"] for e in xray_frag["entities"]}
+            self.assertIn("綾小路清隆", frag_terms)
+            for bad in ("綾小路清", "次無人島", "第二次無", "二次無人", "一句話喚", "話喚醒記"):
+                self.assertNotIn(bad, frag_terms)
         finally:
             conn.close()
             srv.shutdown()

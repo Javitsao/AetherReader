@@ -246,89 +246,91 @@
 
       <!-- Typography & Optical Theme Tuner Popover -->
       <div id="tuner-popover" class="glass-popover glass-panel hidden">
-        <div>
-          <div class="tuner-section-label">光學主題</div>
-          <div class="theme-swatches" id="tuner-themes">
-            <button class="theme-swatch" data-theme="obsidian" style="background:#0b0e15;color:#e4e9f2;">曜石</button>
-            <button class="theme-swatch" data-theme="lunar" style="background:#f6f2ea;color:#1f1d1a;">宣紙</button>
-            <button class="theme-swatch" data-theme="cyber" style="background:#0e1628;color:#dce8f8;">霧藍</button>
-            <button class="theme-swatch" data-theme="eink" style="background:#ecece8;color:#111111;">墨水</button>
-            <button class="theme-swatch" data-theme="amber" style="background:#15100c;color:#e8d7be;">琥珀</button>
-          </div>
-        </div>
-
-        <div id="tuner-text-only" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="tuner-scroll-body">
           <div>
-            <div class="tuner-section-label">版面模式</div>
-            <div class="segmented" id="tuner-layout">
-              <button data-layout="paged">單頁</button>
-              <button data-layout="spread">雙頁展開</button>
-              <button data-layout="scroll">流暢捲動</button>
+            <div class="tuner-section-label">光學主題</div>
+            <div class="theme-swatches" id="tuner-themes">
+              <button class="theme-swatch" data-theme="obsidian" style="background:#0b0e15;color:#e4e9f2;">曜石</button>
+              <button class="theme-swatch" data-theme="lunar" style="background:#f6f2ea;color:#1f1d1a;">宣紙</button>
+              <button class="theme-swatch" data-theme="cyber" style="background:#0e1628;color:#dce8f8;">霧藍</button>
+              <button class="theme-swatch" data-theme="eink" style="background:#ecece8;color:#111111;">墨水</button>
+              <button class="theme-swatch" data-theme="amber" style="background:#15100c;color:#e8d7be;">琥珀</button>
             </div>
           </div>
 
-          <div>
-            <div class="tuner-section-label">書寫方向 &amp; 繁簡即時轉換</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <div class="segmented" id="tuner-vertical">
-                <button data-v="off">橫排</button>
-                <button data-v="on">直排</button>
+          <div id="tuner-text-only" style="display:flex;flex-direction:column;gap:11px;">
+            <div>
+              <div class="tuner-section-label">版面模式</div>
+              <div class="segmented" id="tuner-layout">
+                <button data-layout="paged">單頁</button>
+                <button data-layout="spread">雙頁展開</button>
+                <button data-layout="scroll">流暢捲動</button>
               </div>
-              <select id="tuner-convert" class="select-input" style="padding:5px 8px;font-size:12px;">
-                <option value="off">原文不轉換</option>
-                <option value="s2twp">簡轉繁 (台灣慣用詞)</option>
-                <option value="s2t">簡轉繁 (直譯)</option>
-                <option value="t2s">繁轉簡</option>
-              </select>
+            </div>
+
+            <div>
+              <div class="tuner-section-label">書寫方向 &amp; 繁簡即時轉換</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="segmented" id="tuner-vertical">
+                  <button data-v="off">橫排</button>
+                  <button data-v="on">直排</button>
+                </div>
+                <select id="tuner-convert" class="select-input" style="padding:5px 8px;font-size:12px;">
+                  <option value="off">原文不轉換</option>
+                  <option value="s2twp">簡轉繁 (台灣慣用詞)</option>
+                  <option value="s2t">簡轉繁 (直譯)</option>
+                  <option value="t2s">繁轉簡</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="tuner-section-label" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>字體選擇</span>
+                <button class="chip" id="btn-upload-font" style="height:22px;font-size:11px;">+ 匯入字型</button>
+              </div>
+              <select id="tuner-font" class="select-input"></select>
+            </div>
+
+            <div class="slider-row">
+              <span>字號</span>
+              <input type="range" id="tuner-size" min="13" max="36" step="1">
+              <span class="slider-val" id="tuner-size-val">19px</span>
+            </div>
+            <div class="slider-row">
+              <span>行高</span>
+              <input type="range" id="tuner-lh" min="1.2" max="3.4" step="0.05">
+              <span class="slider-val" id="tuner-lh-val">1.82</span>
+            </div>
+            <div class="slider-row">
+              <span>字距</span>
+              <input type="range" id="tuner-ls" min="-0.02" max="0.24" step="0.01">
+              <span class="slider-val" id="tuner-ls-val">0.02</span>
+            </div>
+            <div class="slider-row">
+              <span>版寬</span>
+              <input type="range" id="tuner-width" min="460" max="1200" step="20">
+              <span class="slider-val" id="tuner-width-val">740</span>
+            </div>
+
+            <div>
+              <label class="toggle-row">
+                <span>首行縮排 2 字元</span>
+                <input type="checkbox" id="tuner-indent">
+              </label>
+              <label class="toggle-row">
+                <span>專注聚光燈（柔暗非當前段落）</span>
+                <input type="checkbox" id="tuner-spotlight">
+              </label>
+              <label class="toggle-row">
+                <span>光學閱讀引導尺</span>
+                <input type="checkbox" id="tuner-ruler">
+              </label>
             </div>
           </div>
-
-          <div>
-            <div class="tuner-section-label" style="display:flex;justify-content:space-between;align-items:center;">
-              <span>字體選擇</span>
-              <button class="chip" id="btn-upload-font" style="height:22px;font-size:11px;">+ 匯入字型</button>
-            </div>
-            <select id="tuner-font" class="select-input"></select>
-          </div>
-
-          <div class="slider-row">
-            <span>字號</span>
-            <input type="range" id="tuner-size" min="13" max="36" step="1">
-            <span class="slider-val" id="tuner-size-val">19px</span>
-          </div>
-          <div class="slider-row">
-            <span>行高</span>
-            <input type="range" id="tuner-lh" min="1.2" max="3.4" step="0.05">
-            <span class="slider-val" id="tuner-lh-val">1.82</span>
-          </div>
-          <div class="slider-row">
-            <span>字距</span>
-            <input type="range" id="tuner-ls" min="-0.02" max="0.24" step="0.01">
-            <span class="slider-val" id="tuner-ls-val">0.02</span>
-          </div>
-          <div class="slider-row">
-            <span>版寬</span>
-            <input type="range" id="tuner-width" min="460" max="1200" step="20">
-            <span class="slider-val" id="tuner-width-val">740</span>
-          </div>
-
-          <div>
-            <label class="toggle-row">
-              <span>首行縮排 2 字元</span>
-              <input type="checkbox" id="tuner-indent">
-            </label>
-            <label class="toggle-row">
-              <span>專注聚光燈（柔暗非當前段落）</span>
-              <input type="checkbox" id="tuner-spotlight">
-            </label>
-            <label class="toggle-row">
-              <span>光學閱讀引導尺</span>
-              <input type="checkbox" id="tuner-ruler">
-            </label>
-          </div>
+          <div id="tuner-media-note" class="hidden" style="font-size:12px;color:var(--text-secondary);line-height:1.5;">PDF / 漫畫的單頁、雙頁與縮放模式請使用底部控制列切換。</div>
         </div>
-        <div id="tuner-media-note" class="hidden" style="font-size:12px;color:var(--text-secondary);line-height:1.5;">PDF / 漫畫的單頁、雙頁與縮放模式請使用底部控制列切換。</div>
-        <div style="display:flex;gap:8px;">
+        <div class="tuner-footer">
           <button type="button" class="chip" id="btn-tuner-settings" style="flex:1;justify-content:center;height:30px;font-size:12px;">⚙ 透明度與系統設定</button>
           <button type="button" class="chip danger-chip" id="btn-tuner-reset" style="height:30px;font-size:12px;padding:0 11px;">↺ 恢復預設</button>
         </div>
@@ -446,7 +448,7 @@
           </div>
         </div>
         <div id="lightbox-stage" class="lightbox-stage">
-          <img id="lightbox-img" src="" alt="">
+          <img id="lightbox-img" alt="">
         </div>
       </div>
     </section>
@@ -477,7 +479,7 @@
       </div>
       <div class="modal-body">
         <div style="display:flex;gap:16px;align-items:center;">
-          <img id="edit-cover-preview" src="" alt="cover" style="width:82px;height:116px;object-fit:cover;border-radius:10px;border:1px solid var(--border-glass);">
+          <img id="edit-cover-preview" alt="cover" style="width:82px;height:116px;object-fit:cover;border-radius:10px;border:1px solid var(--border-glass);">
           <div style="display:flex;flex-direction:column;gap:8px;">
             <button class="pill-btn" id="btn-change-cover">更換封面圖片</button>
             <span style="font-size:11.5px;color:var(--text-muted);" id="edit-format-info"></span>
@@ -501,10 +503,10 @@
         </div>
         <div class="field-group"><label>標籤（逗號分隔）</label><input type="text" id="edit-tags" class="text-input" placeholder="科幻, 設計, 輕小說"></div>
         <div class="field-group"><label>簡介</label><textarea id="edit-description" class="text-area" rows="3"></textarea></div>
-        <div style="display:flex;justify-content:space-between;margin-top:6px;">
-          <button class="pill-btn danger" id="btn-delete-book">從書庫移除</button>
-          <button class="pill-btn primary" id="btn-save-book">儲存變更</button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="pill-btn danger" id="btn-delete-book">從書庫移除</button>
+        <button class="pill-btn primary" id="btn-save-book">儲存變更</button>
       </div>
     </div>
   </div>
@@ -580,13 +582,12 @@
         <div class="field-group"><label>API Base URL</label><input type="text" id="set-ai-url" class="text-input" placeholder="http://127.0.0.1:11434"></div>
         <div class="field-group"><label>API Key（僅儲存於本機資料庫）</label><input type="password" id="set-ai-key" class="text-input" placeholder="Ollama 本機模型可留空"></div>
         <div class="field-group"><label>系統提示詞</label><textarea id="set-ai-prompt" class="text-area" rows="2"></textarea></div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button class="pill-btn" id="btn-test-ai">測試連線</button>
-          <span id="ai-test-status" style="font-size:12px;color:var(--text-secondary);flex:1;min-width:80px;"></span>
-          <button class="pill-btn danger" id="btn-reset-settings">↺ 恢復系統預設</button>
-          <button class="pill-btn primary" id="btn-save-settings">儲存設定</button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="pill-btn" id="btn-test-ai">測試連線</button>
+        <span id="ai-test-status" style="font-size:12px;color:var(--text-secondary);flex:1;min-width:80px;"></span>
+        <button class="pill-btn danger" id="btn-reset-settings">↺ 恢復系統預設</button>
+        <button class="pill-btn primary" id="btn-save-settings">儲存設定</button>
       </div>
     </div>
   </div>

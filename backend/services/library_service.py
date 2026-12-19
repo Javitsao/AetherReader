@@ -43,11 +43,40 @@ def _file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _wrap_cover_lines(text: str, max_units: int = 24, max_lines: int = 3) -> list[str]:
+    clean = " ".join((text or "Untitled").split())
+    lines: list[str] = []
+    cur: list[str] = []
+    units = 0
+    for ch in clean:
+        w = 2 if ord(ch) > 0xFF else 1
+        if units + w > max_units and cur:
+            lines.append("".join(cur).strip())
+            if len(lines) >= max_lines:
+                lines[-1] = lines[-1].rstrip("…") + "…"
+                return lines
+            cur = [ch]
+            units = w
+        else:
+            cur.append(ch)
+            units += w
+    if cur:
+        lines.append("".join(cur).strip())
+    return lines[:max_lines]
+
+
 def _generate_procedural_cover(title: str, author: str, fmt: str, seed_hex: str) -> bytes:
     idx = int(seed_hex[:4], 16) % len(_PALETTE_PRESETS)
     c1, c2 = _PALETTE_PRESETS[idx]
-    t_esc = html.escape((title or "Untitled")[:28])
-    a_esc = html.escape((author or "Aether Library")[:24])
+    title_lines = _wrap_cover_lines(title or "Untitled", max_units=24, max_lines=3)
+    font_size = 34 if len(title_lines) <= 2 and max((len(l) for l in title_lines), default=0) <= 13 else 29
+    line_step = 42 if font_size == 34 else 38
+    base_y = 636 - (len(title_lines) - 1) * line_step
+    title_svg = "\n".join(
+        f'    <text x="56" y="{base_y + i * line_step}" fill="#EDF2FA" font-family="PingFang TC, SF Pro Display, sans-serif" font-size="{font_size}" font-weight="600">{html.escape(ln)}</text>'
+        for i, ln in enumerate(title_lines)
+    )
+    a_esc = html.escape((author or "Aether Library")[:28])
     f_esc = html.escape(fmt.upper())
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="860" viewBox="0 0 600 860">
   <defs>
@@ -65,6 +94,9 @@ def _generate_procedural_cover(title: str, author: str, fmt: str, seed_hex: str)
       <stop offset="0%" stop-color="{c1}"/>
       <stop offset="100%" stop-color="{c2}"/>
     </linearGradient>
+    <clipPath id="titleClip">
+      <rect x="48" y="470" width="504" height="270"/>
+    </clipPath>
   </defs>
   <rect width="600" height="860" fill="url(#bg)"/>
   <rect width="600" height="860" fill="url(#glow)"/>
@@ -74,8 +106,10 @@ def _generate_procedural_cover(title: str, author: str, fmt: str, seed_hex: str)
   <line x1="300" y1="190" x2="300" y2="430" stroke="url(#beam)" stroke-width="3" stroke-opacity="0.85"/>
   <rect x="44" y="44" width="76" height="28" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)"/>
   <text x="82" y="63" text-anchor="middle" fill="{c1}" font-family="SF Pro Display, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="1.5">{f_esc}</text>
-  <text x="56" y="640" fill="#EDF2FA" font-family="PingFang TC, SF Pro Display, sans-serif" font-size="34" font-weight="600">{t_esc}</text>
-  <text x="56" y="692" fill="#94A3B8" font-family="PingFang TC, SF Pro Text, sans-serif" font-size="20">{a_esc}</text>
+  <g clip-path="url(#titleClip)">
+{title_svg}
+    <text x="56" y="704" fill="#94A3B8" font-family="PingFang TC, SF Pro Text, sans-serif" font-size="20">{a_esc}</text>
+  </g>
   <rect x="56" y="750" width="96" height="3" rx="1.5" fill="url(#beam)"/>
 </svg>"""
     return svg.encode("utf-8")

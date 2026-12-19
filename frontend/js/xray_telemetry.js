@@ -168,7 +168,7 @@ function renderTelemetryContent(body, t) {
     <div style="padding:16px;border-radius:16px;border:1px solid var(--border-subtle);background:rgba(255,255,255,0.02);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <span style="font-size:13px;font-weight:600;">16 週閱讀能量熱力圖</span>
-        <span style="font-size:11.5px;color:var(--text-muted);">總字數 ${(t.total_words || 0).toLocaleString()} · 已完讀 ${t.finished_books || 0}/${t.total_books || 0} 本</span>
+        <span style="font-size:11.5px;color:var(--text-muted);">累計已讀 ${(t.total_words || 0).toLocaleString()} 字 · 已完讀 ${t.finished_books || 0}/${t.total_books || 0} 本</span>
       </div>
       <div class="heatmap-grid">${cols.join("")}</div>
     </div>

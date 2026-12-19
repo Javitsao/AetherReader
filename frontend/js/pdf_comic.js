@@ -7,6 +7,24 @@ import { effectiveBookPrefs, saveBookOrGlobalPref, state } from "./state.js";
 
 const MAX_MEDIA_CACHE = 28;
 const _mediaCache = new Map();
+const _mediaPageWideMap = new Map();
+let _currentMediaRenderedCount = 1;
+
+function isWideImage(img) {
+  return Boolean(img && img.naturalWidth && img.naturalHeight && img.naturalWidth > img.naturalHeight * 1.15);
+}
+
+function recordMediaPageWide(bookId, pageNum, img) {
+  if (!bookId || !pageNum || !img?.naturalWidth || !img?.naturalHeight) return;
+  _mediaPageWideMap.set(`${bookId}:${pageNum}`, isWideImage(img));
+}
+
+function getPairCountAt(book, prefs, p) {
+  if (!book || !prefs || p <= 1 || !isMediaSpreadStep(book, prefs) || p >= state.mediaTotalPages) return 1;
+  if (_mediaPageWideMap.get(`${book.id}:${p}`) === true) return 1;
+  if (_mediaPageWideMap.get(`${book.id}:${p + 1}`) === true) return 1;
+  return 2;
+}
 
 let _syncHudFn = () => {};
 let _scheduleSaveFn = () => {};
@@ -415,30 +433,39 @@ export async function renderMediaStage({ preserveWebtoonScroll = false } = {}) {
     row.className = "pdf-spread-row";
 
     if (showPair) {
-      const p1 = pageUrl(state.mediaPage);
-      const p2 = pageUrl(state.mediaPage + 1);
-      const leftSrc = prefs.pdf_layout === "manga" ? p2 : p1;
-      const rightSrc = prefs.pdf_layout === "manga" ? p1 : p2;
+      const p1Num = state.mediaPage;
+      const p2Num = state.mediaPage + 1;
       row.style.gap = "4px";
       row.style.alignItems = "center";
-      const [leftImg, rightImg] = await Promise.all([
-        createReadyImg(leftSrc, {
+      const [firstImg, secondImg] = await Promise.all([
+        createReadyImg(pageUrl(p1Num), {
           className: "pdf-page-img",
-          alt: `Page ${prefs.pdf_layout === "manga" ? state.mediaPage + 1 : state.mediaPage}`,
+          alt: `Page ${p1Num}`,
         }),
-        createReadyImg(rightSrc, {
+        createReadyImg(pageUrl(p2Num), {
           className: "pdf-page-img",
-          alt: `Page ${prefs.pdf_layout === "manga" ? state.mediaPage : state.mediaPage + 1}`,
+          alt: `Page ${p2Num}`,
         }),
       ]);
       if (seq !== _mediaRenderSeq || state.activeBook?.id !== book.id || state.view !== "reader") return;
-      row.append(leftImg, rightImg);
+      recordMediaPageWide(book.id, p1Num, firstImg);
+      recordMediaPageWide(book.id, p2Num, secondImg);
+      if (isWideImage(firstImg) || isWideImage(secondImg)) {
+        _currentMediaRenderedCount = 1;
+        row.appendChild(firstImg);
+      } else {
+        _currentMediaRenderedCount = 2;
+        if (prefs.pdf_layout === "manga") row.append(secondImg, firstImg);
+        else row.append(firstImg, secondImg);
+      }
     } else {
       const singleImg = await createReadyImg(pageUrl(state.mediaPage), {
         className: "pdf-page-img",
         alt: `Page ${state.mediaPage}`,
       });
       if (seq !== _mediaRenderSeq || state.activeBook?.id !== book.id || state.view !== "reader") return;
+      recordMediaPageWide(book.id, state.mediaPage, singleImg);
+      _currentMediaRenderedCount = 1;
       row.appendChild(singleImg);
     }
 
@@ -451,7 +478,11 @@ export async function renderMediaStage({ preserveWebtoonScroll = false } = {}) {
     const neighborUrls = [];
     for (const delta of [1, -1, 2, -2, 3]) {
       const np = state.mediaPage + delta;
-      if (np >= 1 && np <= state.mediaTotalPages) neighborUrls.push(pageUrl(np));
+      if (np >= 1 && np <= state.mediaTotalPages) {
+        const nu = pageUrl(np);
+        neighborUrls.push(nu);
+        loadDecodedImage(nu).then((im) => recordMediaPageWide(book.id, np, im));
+      }
     }
     preloadMediaNeighbors(neighborUrls);
   } else if (book.format === "cbz") {
@@ -504,21 +535,32 @@ export async function renderMediaStage({ preserveWebtoonScroll = false } = {}) {
     wrap.className = "comic-spread-wrap";
 
     if (prefs.comic_mode === "manga") {
-      const p1 = pages[state.mediaPage - 1];
-      const p2 = state.mediaPage > 1 && state.mediaPage < pages.length ? pages[state.mediaPage] : null;
-      const tasks = [createReadyImg(p1, { className: "comic-page-img", alt: `Page ${state.mediaPage}` })];
-      if (p2) {
-        tasks.unshift(createReadyImg(p2, { className: "comic-page-img", alt: `Page ${state.mediaPage + 1}` }));
+      const p1Url = pages[state.mediaPage - 1];
+      const p2Url = state.mediaPage > 1 && state.mediaPage < pages.length ? pages[state.mediaPage] : null;
+      const tasks = [createReadyImg(p1Url, { className: "comic-page-img", alt: `Page ${state.mediaPage}` })];
+      if (p2Url) {
+        tasks.push(createReadyImg(p2Url, { className: "comic-page-img", alt: `Page ${state.mediaPage + 1}` }));
       }
       const imgs = await Promise.all(tasks);
       if (seq !== _mediaRenderSeq || state.activeBook?.id !== book.id || state.view !== "reader") return;
-      wrap.append(...imgs);
+      recordMediaPageWide(book.id, state.mediaPage, imgs[0]);
+      if (imgs[1]) recordMediaPageWide(book.id, state.mediaPage + 1, imgs[1]);
+      if (imgs.length === 2 && !isWideImage(imgs[0]) && !isWideImage(imgs[1])) {
+        _currentMediaRenderedCount = 2;
+        // RTL manga renders right page on right, next page on left
+        wrap.append(imgs[1], imgs[0]);
+      } else {
+        _currentMediaRenderedCount = 1;
+        wrap.appendChild(imgs[0]);
+      }
     } else {
       const singleImg = await createReadyImg(pages[state.mediaPage - 1], {
         className: "comic-page-img",
         alt: `Page ${state.mediaPage}`,
       });
       if (seq !== _mediaRenderSeq || state.activeBook?.id !== book.id || state.view !== "reader") return;
+      recordMediaPageWide(book.id, state.mediaPage, singleImg);
+      _currentMediaRenderedCount = 1;
       wrap.appendChild(singleImg);
     }
 
@@ -531,7 +573,11 @@ export async function renderMediaStage({ preserveWebtoonScroll = false } = {}) {
     const neighborUrls = [];
     for (const delta of [1, -1, 2, -2, 3]) {
       const np = state.mediaPage + delta;
-      if (np >= 1 && np <= pages.length && pages[np - 1]) neighborUrls.push(pages[np - 1]);
+      if (np >= 1 && np <= pages.length && pages[np - 1]) {
+        const nu = pages[np - 1];
+        neighborUrls.push(nu);
+        loadDecodedImage(nu).then((im) => recordMediaPageWide(book.id, np, im));
+      }
     }
     preloadMediaNeighbors(neighborUrls);
   }
@@ -570,7 +616,7 @@ export async function nextMediaPage() {
   const book = state.activeBook;
   if (!book) return;
   const prefs = effectiveBookPrefs(book, state.settings);
-  const step = isMediaSpreadStep(book, prefs) && state.mediaPage > 1 ? 2 : 1;
+  const step = isMediaSpreadStep(book, prefs) && state.mediaPage > 1 ? _currentMediaRenderedCount : 1;
   if (state.mediaPage + step <= state.mediaTotalPages) {
     await jumpToMediaPage(state.mediaPage + step);
   } else if (state.mediaPage < state.mediaTotalPages) {
@@ -584,12 +630,15 @@ export async function prevMediaPage() {
   const book = state.activeBook;
   if (!book) return;
   const prefs = effectiveBookPrefs(book, state.settings);
-  const step = isMediaSpreadStep(book, prefs) && state.mediaPage > 2 ? 2 : 1;
-  if (state.mediaPage > 1) {
-    await jumpToMediaPage(Math.max(1, state.mediaPage - step));
-  } else {
+  if (state.mediaPage <= 1) {
     showToast("已位於第一頁");
+    return;
   }
+  const step =
+    isMediaSpreadStep(book, prefs) && state.mediaPage > 2 && getPairCountAt(book, prefs, state.mediaPage - 2) === 2
+      ? 2
+      : 1;
+  await jumpToMediaPage(Math.max(1, state.mediaPage - step));
 }
 
 export function initMediaEvents() {

@@ -804,13 +804,14 @@ function renderSpineItem(b) {
   const width = Math.max(38, Math.min(64, 38 + Math.round((b.word_count || 1000) / 15000)));
   const pct = Math.round(b.progress_percent || 0);
   const readingCls = pct > 0 && pct < 99 ? " is-reading" : "";
+  const fullTip = `${b.title}${b.author ? ` — ${b.author}` : ""} (${pct}%)`;
   return `
-    <div class="spine-item${readingCls}" data-open-book="${escapeHtml(b.id)}"
+    <div class="spine-item${readingCls}" data-open-book="${escapeHtml(b.id)}" title="${escapeHtml(fullTip)}"
       style="width:${width}px;background:linear-gradient(165deg, color-mix(in srgb, ${escapeHtml(c1)} 28%, #101624), color-mix(in srgb, ${escapeHtml(c2)} 22%, #0b0f1a));">
       <button type="button" class="mini-action-btn spine-edit-btn" data-edit-book="${escapeHtml(b.id)}" title="編輯資訊與封面">✎</button>
       <span class="spine-fmt">${escapeHtml(b.format.toUpperCase())}</span>
-      <span class="spine-title">${escapeHtml(b.title)}</span>
-      <span style="font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,0.68);">${pct}%</span>
+      <span class="spine-title" title="${escapeHtml(fullTip)}">${escapeHtml(b.title)}</span>
+      <span class="spine-pct">${pct}%</span>
     </div>
   `;
 }
@@ -1173,11 +1174,13 @@ function selectFolderPath(folderKey) {
   if (state.filters.folderPath) {
     state.filters.status = "all";
     state.filters.collectionId = "all";
-    document.querySelectorAll("#status-nav-list .nav-item").forEach((b) => {
-      b.classList.toggle("is-active", b.getAttribute("data-status") === "all");
-    });
     expandFolderAncestors(state.filters.folderPath);
   }
+  const highlightAll = !state.filters.folderPath && state.filters.collectionId === "all" && state.filters.status === "all";
+  document.querySelectorAll("#status-nav-list .nav-item").forEach((b) => {
+    const isAll = b.getAttribute("data-status") === "all";
+    b.classList.toggle("is-active", isAll ? highlightAll : state.filters.status === b.getAttribute("data-status"));
+  });
   renderCollections();
   renderFolderTree();
   renderShelf();
@@ -1469,6 +1472,7 @@ export function initLibraryUI() {
       message: "確定要從書庫永久移除這本書與其劃線筆記嗎？（不會刪除硬碟上的原始檔案）",
       confirmLabel: "確認移除",
       doubleStep: true,
+      step2Note: "⚠ 請再次點擊下方紅色按鈕以從書庫移除（硬碟原始檔案不會被刪除，書籤與筆記無法復原）。",
     });
     if (!ok) return;
     const origText = delBtn.textContent;

@@ -261,6 +261,8 @@ class _SanitizingExtractor(HTMLParser):
         self.out.append(f"</{ltag}>")
         if ltag in ("p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "tr", "section"):
             self.plain_parts.append("\n")
+        elif ltag in ("td", "th", "dt", "dd"):
+            self.plain_parts.append(" ")
 
     def handle_data(self, data: str) -> None:
         if self.drop_depth > 0:

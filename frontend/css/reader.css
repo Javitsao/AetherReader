@@ -988,7 +988,23 @@ mark.aether-search-flash {
   width: 100%;
   max-width: 100%;
   margin: 1em 0;
-  padding: 10px 12px;
+  padding: 10px 10px;
+}
+
+.split-pane-body .mermaid-toolbar {
+  gap: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.split-pane-body .mermaid-actions {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.split-pane-body .mermaid-action-btn {
+  padding: 0 7px;
+  font-size: 10.5px;
 }
 
 .mermaid-toolbar {
@@ -1025,11 +1041,10 @@ mark.aether-search-flash {
 
 .mermaid-canvas {
   width: 100%;
+  display: block;
+  text-align: center;
   overflow-x: auto;
   overflow-y: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
 
 .mermaid-canvas svg.aether-mermaid-svg {

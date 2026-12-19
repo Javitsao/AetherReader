@@ -140,6 +140,7 @@ class AetherRequestHandler(BaseHTTPRequestHandler):
         self._send_json(status, {"error": message}, extra_headers={"Connection": "close"})
 
     def _read_body(self, max_bytes: int = 512 * 1024 * 1024) -> bytes:
+        self._body_consumed = True
         length = int(self.headers.get("Content-Length") or "0")
         if length < 0 or length > max_bytes:
             raise ValueError("Payload size out of bounds")
@@ -204,6 +205,7 @@ class AetherRequestHandler(BaseHTTPRequestHandler):
         self._dispatch("DELETE")
 
     def _dispatch(self, method: str) -> None:
+        self._body_consumed = False
         path, query = self._parsed_url()
         try:
             if not path.startswith("/api/"):
@@ -226,6 +228,20 @@ class AetherRequestHandler(BaseHTTPRequestHandler):
             self._send_error_json(404, str(e))
         except Exception as e:
             self._send_error_json(500, f"伺服器內部錯誤：{e}")
+        finally:
+            if not getattr(self, "_body_consumed", False) and not self.close_connection:
+                try:
+                    length = int(self.headers.get("Content-Length") or "0")
+                except ValueError:
+                    length = 0
+                if length > 0:
+                    if length <= 1024 * 1024:
+                        try:
+                            self.rfile.read(length)
+                        except Exception:
+                            self.close_connection = True
+                    else:
+                        self.close_connection = True
 
     # ------------------------------------------------------------------
     # Static frontend serving

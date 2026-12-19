@@ -352,6 +352,27 @@ final class AetherAppMain: NSObject, NSApplicationDelegate, WKNavigationDelegate
             let paths = presentOpenPanel(chooseDirectories: true)
             resolveJS(cbId, value: paths)
 
+        case "saveTextFile":
+            let defaultName = (body["filename"] as? String) ?? "notes.md"
+            let content = (body["content"] as? String) ?? ""
+            let ext = URL(fileURLWithPath: defaultName).pathExtension.lowercased()
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = defaultName
+            panel.canCreateDirectories = true
+            if !ext.isEmpty, let ut = UTType(filenameExtension: ext) {
+                panel.allowedContentTypes = [ut]
+            }
+            if panel.runModal() == .OK, let destUrl = panel.url {
+                do {
+                    try content.write(to: destUrl, atomically: true, encoding: .utf8)
+                    resolveJS(cbId, value: ["saved": true, "cancelled": false, "filename": destUrl.lastPathComponent])
+                } catch {
+                    resolveJS(cbId, value: ["saved": false, "cancelled": false, "error": error.localizedDescription])
+                }
+            } else {
+                resolveJS(cbId, value: ["saved": false, "cancelled": true])
+            }
+
         case "setAppearance":
             let dark = (body["dark"] as? Bool) ?? true
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

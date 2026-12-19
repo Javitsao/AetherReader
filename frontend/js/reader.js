@@ -1680,6 +1680,7 @@ export async function toggleSplitPane(forceState = null) {
   const anchor = !["pdf", "cbz"].includes(state.activeBook.format) ? captureReadingAnchor() : null;
   state.splitOpen = forceState !== null ? forceState : !state.splitOpen;
   pane.classList.toggle("hidden", !state.splitOpen);
+  document.getElementById("reader-view")?.classList.toggle("is-split-open", state.splitOpen);
   document.getElementById("btn-split-toggle")?.classList.toggle("is-active", state.splitOpen);
 
   if (state.splitOpen) {
@@ -1729,12 +1730,25 @@ async function loadSplitChapter(chIdx) {
   fitSplitImgs();
 }
 
+function resetTransientReaderOverlays() {
+  closeImageLightbox();
+  hideSelectionPill();
+  state.tunerAnchor = null;
+  state.splitOpen = false;
+  document.getElementById("reader-view")?.classList.remove("is-split-open");
+  document.getElementById("btn-split-toggle")?.classList.remove("is-active");
+  ["split-pane", "tuner-popover", "inspector-drawer", "xray-drawer", "ai-drawer", "tts-hud", "footnote-popover"].forEach((id) => {
+    document.getElementById(id)?.classList.add("hidden");
+  });
+}
+
 export async function openBook(bookId, { chapter = null, page = null, highlightQuery = "" } = {}) {
   if (state.activeBook) {
     await flushProgressSave();
   }
   await flushTelemetrySession();
   _stopTtsFn();
+  resetTransientReaderOverlays();
 
   const [bookRes, hlRes, bmRes] = await Promise.all([
     api(`/api/books/${bookId}`),
@@ -1770,7 +1784,7 @@ export async function openBook(bookId, { chapter = null, page = null, highlightQ
 
   const readerView = document.getElementById("reader-view");
   document.getElementById("library-view")?.classList.add("hidden");
-  readerView?.classList.remove("hidden", "is-zen-mode", "is-hud-hidden");
+  readerView?.classList.remove("hidden", "is-zen-mode", "is-hud-hidden", "is-split-open");
   document.getElementById("hud-book-title").textContent = book.title;
 
   const isMedia = book.format === "pdf" || book.format === "cbz";
@@ -1823,24 +1837,16 @@ export async function closeReaderToLibrary() {
   clearInterval(_activeTickTimer);
   _activeTickTimer = null;
   clearInterval(_sessionTimer);
-  closeImageLightbox();
+  resetTransientReaderOverlays();
   await flushProgressSave();
   await flushTelemetrySession();
   _stopTtsFn();
-  hideSelectionPill();
 
   const readerView = document.getElementById("reader-view");
   readerView?.classList.add("hidden");
-  readerView?.classList.remove("is-media-mode", "is-zen-mode", "is-hud-hidden");
+  readerView?.classList.remove("is-media-mode", "is-zen-mode", "is-hud-hidden", "is-split-open");
   document.getElementById("library-view")?.classList.remove("hidden");
   document.getElementById("focus-ruler")?.classList.add("hidden");
-  document.getElementById("split-pane")?.classList.add("hidden");
-  document.getElementById("tuner-popover")?.classList.add("hidden");
-  document.getElementById("inspector-drawer")?.classList.add("hidden");
-  document.getElementById("xray-drawer")?.classList.add("hidden");
-  document.getElementById("ai-drawer")?.classList.add("hidden");
-  document.getElementById("tts-hud")?.classList.add("hidden");
-  document.getElementById("footnote-popover")?.classList.add("hidden");
   document.getElementById("scroll-outline-rail")?.classList.add("hidden");
   document.getElementById("btn-outline-reopen")?.classList.add("hidden");
   document.getElementById("media-controls-row")?.classList.add("hidden");
@@ -1851,12 +1857,10 @@ export async function closeReaderToLibrary() {
     delete flow.dataset.continuousConvert;
   }
   state.currentChapterData = null;
-  state.splitOpen = false;
   state.isZenMode = false;
   state.isHudHidden = false;
   state.isContinuousScroll = false;
   state.outlineCollapsed = false;
-  state.tunerAnchor = null;
   _outlineTargets = [];
   state.view = "library";
   state.activeBook = null;

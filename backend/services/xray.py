@@ -50,23 +50,81 @@ def _extract_snippet(text: str, term: str, radius: int = 34) -> str:
     return f"{prefix}{text[start:end].replace(chr(10), ' ').strip()}{suffix}"
 
 
+_LEADING_STOP_CHARS = frozenset("第次的了是在有和與就都而把被讓給從向對及或為各每某該此其別")
+_TRAILING_STOP_CHARS = frozenset("的了嗎呢吧啊嘛第次和與及或無中內外前後邊旁裏裡在於將把被讓給向從對")
+
+
 def _cjk_ngrams(text: str) -> Counter[str]:
     counts: Counter[str] = Counter()
     for run in _CJK_RUN_RE.findall(text):
         length = len(run)
-        # Extract 2, 3, 4-char substrings
-        for n in (2, 3, 4):
+        # Extract 2..5-char substrings so full 5-char names can subsume 4-char prefixes
+        for n in (2, 3, 4, 5):
             if length < n:
                 continue
             for i in range(length - n + 1):
                 gram = run[i : i + n]
                 if gram in _CJK_STOPWORDS:
                     continue
+                if gram[0] in _LEADING_STOP_CHARS or gram[-1] in _TRAILING_STOP_CHARS:
+                    continue
                 # Skip obvious repeated single char like 的的
                 if len(set(gram)) == 1:
                     continue
                 counts[gram] += 1
     return counts
+
+
+def _cjk_6grams(text: str) -> Counter[str]:
+    """Count 6-char CJK substrings to identify 5-char slices of repeated boilerplate."""
+    counts: Counter[str] = Counter()
+    for run in _CJK_RUN_RE.findall(text):
+        length = len(run)
+        if length < 6:
+            continue
+        for i in range(length - 5):
+            counts[run[i : i + 6]] += 1
+    return counts
+
+
+def _prune_cjk_fragments(
+    cjk_candidates: list[tuple[str, int]],
+    ext5_max: dict[str, int] | None = None,
+) -> list[tuple[str, int]]:
+    """Prefer intact terms over substring/shifted-window fragments."""
+    # Pass 1: substring containment (longer terms first) so intact compound/5-char names subsume slices
+    pass1: list[tuple[str, int]] = []
+    for term, cnt in sorted(cjk_candidates, key=lambda x: (-len(x[0]), -x[1])):
+        if any(term in k_term and k_cnt >= cnt * 0.85 for k_term, k_cnt in pass1):
+            continue
+        pass1.append((term, cnt))
+
+    # Drop 5-char terms that are almost always slices of a repeated >=6-char phrase
+    if ext5_max:
+        pass1 = [
+            (term, cnt)
+            for term, cnt in pass1
+            if not (len(term) == 5 and ext5_max.get(term, 0) >= cnt * 0.85)
+        ]
+
+    # Pass 2: high-count-first head-to-tail sliding-window overlap pruning (ov >= 2)
+    kept: list[tuple[str, int]] = []
+    for term, cnt in sorted(pass1, key=lambda x: (-x[1], -len(x[0]))):
+        dominated = False
+        for k_term, k_cnt in kept:
+            if len(term) >= 3 and len(k_term) >= 3 and k_cnt >= cnt:
+                max_ov = min(len(term), len(k_term)) - 1
+                if any(
+                    k_term[-ov:] == term[:ov] or term[-ov:] == k_term[:ov]
+                    for ov in range(max_ov, 1, -1)
+                ):
+                    dominated = True
+                    break
+        if not dominated:
+            kept.append((term, cnt))
+
+    # Retain longer-entity priority before final frequency slice in analyze_book_xray
+    return sorted(kept, key=lambda x: (-len(x[0]), -x[1]))
 
 
 def analyze_book_xray(db: Database, book_id: str) -> dict[str, Any]:
@@ -83,6 +141,7 @@ def analyze_book_xray(db: Database, book_id: str) -> dict[str, Any]:
 
     latin_total: Counter[str] = Counter()
     cjk_total: Counter[str] = Counter()
+    ext6_total: Counter[str] = Counter()
     per_chapter_hits: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     for ch in chapters:
@@ -99,26 +158,18 @@ def analyze_book_xray(db: Database, book_id: str) -> dict[str, Any]:
             latin_total[term] += 1
 
         cjk_total.update(_cjk_ngrams(txt))
+        ext6_total.update(_cjk_6grams(txt))
 
     # Filter CJK candidates: keep meaningful terms appearing >= 3 times (or >=2 for short books)
     min_freq = 3 if sum(c["word_count"] for c in chapters) > 1200 else 2
-    cjk_candidates = [(term, cnt) for term, cnt in cjk_total.most_common(180) if cnt >= min_freq]
-
-    # Prefer longer CJK terms when a shorter gram is strictly dominated by a longer superstring
-    # with almost the same frequency (classic CJK n-gram boundary deduplication).
-    kept_cjk: list[tuple[str, int]] = []
-    freq_lookup = dict(cjk_candidates)
-    for term, cnt in sorted(cjk_candidates, key=lambda x: (-len(x[0]), -x[1])):
-        dominated = False
-        for k_term, k_cnt in kept_cjk:
-            if term in k_term and k_cnt >= cnt * 0.72:
-                dominated = True
-                break
-        if not dominated:
-            # Skip terms whose first or last char is common structural particle
-            if term[0] in "的了是在有和與就都而把被讓給從向對" or term[-1] in "的了嗎呢吧啊嘛":
-                continue
-            kept_cjk.append((term, cnt))
+    ext5_max: dict[str, int] = {}
+    for g6, c6 in ext6_total.items():
+        if c6 >= min_freq:
+            for sub in (g6[:5], g6[1:]):
+                if c6 > ext5_max.get(sub, 0):
+                    ext5_max[sub] = c6
+    cjk_candidates = [(term, cnt) for term, cnt in cjk_total.most_common(320) if cnt >= min_freq]
+    kept_cjk = _prune_cjk_fragments(cjk_candidates, ext5_max)
 
     combined: list[tuple[str, int, str]] = []
     for term, cnt in kept_cjk[:20]:

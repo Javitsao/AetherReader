@@ -47,15 +47,31 @@ export async function api(path, options = {}) {
 export function showToast(message, durationMs = 2600) {
   const stack = document.getElementById("toast-stack");
   if (!stack) return;
+  const text = String(message ?? "");
+  for (const prev of Array.from(stack.children)) {
+    if (prev.textContent === text) {
+      clearTimeout(Number(prev.dataset.timerId || 0));
+      clearTimeout(Number(prev.dataset.removeTimerId || 0));
+      prev.remove();
+    }
+  }
+  while (stack.children.length >= 3) {
+    const oldest = stack.firstElementChild;
+    clearTimeout(Number(oldest?.dataset.timerId || 0));
+    clearTimeout(Number(oldest?.dataset.removeTimerId || 0));
+    oldest?.remove();
+  }
   const el = document.createElement("div");
   el.className = "toast-item glass-panel";
-  el.textContent = message;
+  el.textContent = text;
   stack.appendChild(el);
-  setTimeout(() => {
+  const tid = setTimeout(() => {
     el.style.opacity = "0";
     el.style.transition = "opacity 220ms ease";
-    setTimeout(() => el.remove(), 240);
+    const rid = setTimeout(() => el.remove(), 240);
+    el.dataset.removeTimerId = String(rid);
   }, durationMs);
+  el.dataset.timerId = String(tid);
 }
 
 export function escapeHtml(str) {
@@ -74,6 +90,7 @@ export function showConfirmDialog({
   message = "",
   confirmLabel = "確認",
   doubleStep = true,
+  step2Note = "⚠ 請再次點擊下方紅色按鈕以進行最終確認（重設後無法復原）。",
 } = {}) {
   return new Promise((resolve) => {
     const backdrop = document.getElementById("confirm-backdrop");
@@ -92,6 +109,7 @@ export function showConfirmDialog({
     let settled = false;
     if (titleEl) titleEl.textContent = title;
     if (msgEl) msgEl.textContent = message;
+    if (step2El) step2El.textContent = step2Note;
     step2El?.classList.add("hidden");
     okBtn.textContent = confirmLabel;
     okBtn.classList.remove("is-armed");

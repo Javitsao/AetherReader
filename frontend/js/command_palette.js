@@ -100,8 +100,8 @@ function renderPaletteItems(items) {
       (it, idx) => `
       <button class="palette-item ${idx === 0 ? "is-selected" : ""}" data-pidx="${idx}">
         <div class="palette-item-top">
-          <span>${escapeHtml(it.title)}</span>
-          <span style="font-family:var(--font-mono);font-size:11px;color:var(--accent);">${escapeHtml(it.badge || "")}</span>
+          <span class="palette-item-title">${escapeHtml(it.title)}</span>
+          <span class="palette-item-badge">${escapeHtml(it.badge || "")}</span>
         </div>
         ${it.sub ? `<div class="palette-item-sub">${escapeHtml(it.sub)}</div>` : ""}
       </button>

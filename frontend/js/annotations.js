@@ -2,7 +2,7 @@
  * Annotations — TreeWalker Text-Quote Highlighter, Selection Pill, Margin Inspector & Export.
  */
 
-import { api, authHeaders, escapeHtml, showInputDialog, showToast } from "./api.js";
+import { IS_NATIVE, api, authHeaders, escapeHtml, nativeCall, showInputDialog, showToast } from "./api.js";
 import { state } from "./state.js";
 
 let _jumpToChapterFn = async () => {};
@@ -514,16 +514,35 @@ async function downloadExport(format) {
     showToast("匯出失敗");
     return;
   }
+  const ext = format === "json" ? "json" : "md";
+  const filename = `${state.activeBook.title}_notes.${ext}`;
+  const label = format === "json" ? "JSON" : "Obsidian Markdown";
+
+  if (IS_NATIVE) {
+    const content = await resp.text();
+    const res = await nativeCall("saveTextFile", { filename, content });
+    if (res && res.saved) {
+      showToast(`已匯出 ${label} 筆記：${res.filename || filename}`);
+    } else if (res && res.cancelled) {
+      showToast("已取消匯出", 1800);
+    } else if (res && res.error) {
+      showToast(`匯出失敗：${res.error}`);
+    } else {
+      showToast("無法喚起存檔視窗，請於一般瀏覽器模式匯出");
+    }
+    return;
+  }
+
   const blob = await resp.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${state.activeBook.title}_notes.${format === "json" ? "json" : "md"}`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  showToast(`已匯出 ${format === "json" ? "JSON" : "Obsidian Markdown"} 筆記`);
+  showToast(`已匯出 ${label} 筆記`);
 }
 
 export function initAnnotationsUI() {

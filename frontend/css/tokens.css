@@ -42,7 +42,7 @@
   --bg-canvas: #0b0e15;
   --bg-elevated: #121722;
   --bg-glass: rgba(15, 19, 30, 0.76);
-  --bg-glass-strong: rgba(15, 20, 32, 0.96);
+  --bg-glass-strong: #0f1420;
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-active: rgba(100, 210, 255, 0.13);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -86,7 +86,7 @@ html.is-theme-switching *::after {
   --bg-canvas: #0b0e15;
   --bg-elevated: #121722;
   --bg-glass: rgba(15, 19, 30, 0.76);
-  --bg-glass-strong: rgba(15, 20, 32, 0.96);
+  --bg-glass-strong: #0f1420;
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-active: rgba(100, 210, 255, 0.13);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -116,7 +116,7 @@ html.is-theme-switching *::after {
   --bg-canvas: #f6f2ea;
   --bg-elevated: #fdfbf7;
   --bg-glass: rgba(250, 246, 238, 0.88);
-  --bg-glass-strong: rgba(252, 249, 243, 0.97);
+  --bg-glass-strong: #fcf9f3;
   --bg-hover: rgba(30, 29, 27, 0.06);
   --bg-active: rgba(180, 83, 9, 0.12);
   --border-subtle: rgba(35, 31, 25, 0.11);
@@ -146,7 +146,7 @@ html.is-theme-switching *::after {
   --bg-canvas: #0e1628;
   --bg-elevated: #142038;
   --bg-glass: rgba(15, 24, 44, 0.80);
-  --bg-glass-strong: rgba(15, 25, 46, 0.96);
+  --bg-glass-strong: #0f192e;
   --bg-hover: rgba(56, 189, 248, 0.08);
   --bg-active: rgba(56, 189, 248, 0.16);
   --border-subtle: rgba(100, 180, 255, 0.11);
@@ -208,7 +208,7 @@ html.is-theme-switching *::after {
   --bg-canvas: #15100c;
   --bg-elevated: #201812;
   --bg-glass: rgba(27, 20, 15, 0.84);
-  --bg-glass-strong: rgba(34, 25, 18, 0.96);
+  --bg-glass-strong: #221912;
   --bg-hover: rgba(245, 158, 11, 0.08);
   --bg-active: rgba(245, 158, 11, 0.16);
   --border-subtle: rgba(245, 195, 130, 0.12);
